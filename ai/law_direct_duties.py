@@ -20,6 +20,11 @@ def reviewed_paragraphs(card):
             and not re.search(r"수리|조정|점검", narrative)):
         yield "dumbwaiter_passenger", "art86:p6"
 
+    if ("적재하중" in title and "넘겨" in narrative
+            and re.search(r"덤웨이터|음식\s*운반용 승강기", card.get("section", ""))):
+        # Article 133 explicitly excludes elevators. Article 135 addresses overload.
+        yield "dumbwaiter_overload", "art135:p0"
+
     if "통로" in title and "장애물" in title and re.search(r"걸려|넘어", narrative):
         yield "obstructed_passage", "art22:p1"
     if "가스" in title and re.search(r"누출", narrative) and "폭발" in title:
@@ -66,7 +71,7 @@ def apply_reviewed_duties(bundle, cards, units):
                 if candidate["id"] not in ids and (not required or any(t in narrative for t in required)):
                     alternatives.append(candidate)
             row.update(status="MATCH", candidates=(direct + alternatives)[:3])
-    bundle["reviewed_duty_version"] = 2
+    bundle["reviewed_duty_version"] = 3
     return bundle
 
 def applicable_candidates(candidates, input_text):

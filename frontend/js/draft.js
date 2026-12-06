@@ -200,7 +200,7 @@
     var nc = checkedCount(it.curr);
     var np = checkedCount(it.plans);
     if (it.signal === 'N') parts.push('판단 필요');
-    parts.push(it.none ? '현재 조치 없음' : (nc ? '현재 조치 ' + nc + '개' : it.assessment_mode==='input_based' ? '현재 조치 미확인' : '현재 조치 확인 필요'));
+    parts.push(it.none ? '현재 조치 없음' : (nc ? '현재 조치 ' + nc + '개' : '현재 조치 미확인'));
     if (it.signal === 'G' && !it.keep) {
       parts.push('유지 또는 대책 추가 선택 필요');
     } else if (it.signal === 'G' && it.keep === 'Y') {
@@ -216,6 +216,14 @@
     return parts.join(' · ');
   }
 
+  function renderCardBody($card, label, badge, signal, factor, type) {
+    var $head = $('<span class="card__head">').appendTo($card);
+    var $title = $('<span class="card__title">').text(label).appendTo($head);
+    if (badge) $title.append(' ', badge);
+    signal.appendTo($head);
+    $('<span class="card__meta">').text([factor, type].filter(Boolean).join(' · ')).appendTo($card);
+  }
+
   function renderList() {
     var $ol = $('#risk-list').empty();
     $.each(items, function (i, it) {
@@ -227,11 +235,8 @@
       var temp = !!dirtySet[i];
       var cstate = temp ? 'temp' : need ? 'need' : 'done';
       var $a = $('<a class="card risk-card" href="#v-risk">').attr('data-index', i).toggleClass('card--need', need);
-      var $head = $('<span class="card__head">').appendTo($a);
-      var $tt = $('<span class="card__title">').text(no(i) + ' ' + it.job).appendTo($head);
-      if (fromMachine(it)) $tt.append(' ', machineBadge(machineKind(it)));      // 기기에서 온 항목(출처 표시)
-      signalWithNote(it.signal, has(missing(it), 'current')).appendTo($head);
-      $('<span class="card__meta">').text(it.factor + ' · ' + it.type).appendTo($a);
+      var badge = fromMachine(it) ? machineBadge(machineKind(it)) : null;
+      renderCardBody($a, no(i) + ' ' + it.job, badge, signalWithNote(it.signal, has(missing(it), 'current')), it.factor, it.type);
       var $st = $('<span class="risk-card__state">').appendTo($a);
       // 무엇이 남았는지 구체적으로 → 할 일은 아웃라인 버튼 모양, 완료·임시저장은 회색 배지
       var NEED = { current: '현재 조치 선택', signal: '저장해서 위험도 확인', plan: '개선대책 선택', owner: '담당자·예정일 지정' };
@@ -256,15 +261,13 @@
     if (filter === 'all' || filter === 'need') $.each(pendingRows(), function (k, c) {
       var n = items.length + k, label = no(n) + ' ' + c.job;
       var $a = $('<a class="card risk-card card--need card--pending" href="#v-risk" data-card="need" data-state="need">')
-        .attr({ 'data-pending': c.scenario_id, 'aria-label': label + ' · ' + machineWord(c.machine_kind) + ' ' + (c.machine || '') + ' 기준 · 눌러서 평가표에 추가하고 현재 조치 선택' });
-      var $head = $('<span class="card__head">').appendTo($a);
-      $('<span class="card__title">').text(label).append(' ', machineBadge(c.machine_kind)).appendTo($head);
+        .attr({ 'data-pending': c.scenario_id, 'aria-description': '확인 대기 후보입니다. 누르면 평가표에 추가됩니다.' });
       var preview = c.preview_signal || 'N';
-      var previewLabel = preview === 'N' ? '위험도 판단 전' : '위험도 미리보기 ' + GRADE_NAME[preview] + ' · 선택한 현재 조치 0개 기준';
-      lightEl(preview).attr({'aria-label': previewLabel, title: previewLabel}).appendTo($head);
-      $('<span class="card__meta">').text(c.title + ' · ' + c.type).appendTo($a);
+      var previewLabel = preview === 'N' ? '위험도 판단 전' : '예상 위험도 ' + GRADE_NAME[preview] + ' · 선택한 현재 조치 0개 기준';
+      var signal = lightEl(preview).attr({'aria-label': previewLabel, title: previewLabel});
+      renderCardBody($a, label, machineBadge(c.machine_kind), signal, c.title, c.type);
       $('<span class="risk-card__state">').append($('<span class="tag tag--todo">').text('현재 조치 선택'),
-        $('<span class="risk-card__summary">').text(machineWord(c.machine_kind) + ' ' + (c.machine || '') + ' 기준 · 실제 작업이면 선택' + (preview === 'N' ? '' : ' · 조치 선택 전 예상 등급'))).appendTo($a);
+        $('<span class="risk-card__summary">').text('현재 조치 미확인 · 대책 0개')).appendTo($a);
       var $li = $('<li class="risk-item is-deletable is-pending">').append($a).appendTo($ol);
       // draft-edit.js 는 [data-delete-item] 이 붙은 버튼 누름을 막지 않으므로 같은 속성을 쓰고, 처리기는 data-dismiss-pending 을 먼저 본다
       $('<button class="risk-item__swipe-del" type="button" tabindex="-1">').html(SafeT.icon('trash') + '<span>제외</span>')

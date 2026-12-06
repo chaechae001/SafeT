@@ -55,7 +55,6 @@
       $('<h2>').text('위험성평가표 작성 결과').appendTo(rag);
       var pendingOnly = !doc.items.length && ((doc.review_candidates || []).length || (doc.unmatched_risks || []).length);
       if(pendingOnly) $('<p>').text('작업 근거가 확인된 평가 항목이 없어 검토 후보만 초안으로 보관합니다.').appendTo(rag);
-      else $('<p>').text('입력 내용과 검색 문헌을 바탕으로 작성했습니다. 각 위험 항목에서 근거 문장과 출처를 볼 수 있습니다.').appendTo(rag);
       if(!pendingOnly && (doc.review_candidates || []).length){
         $('<p class="hint">').text('현장에서 하지 않는 작업만 제외해 주세요. 실제 작업이거나 작업 여부가 미확인인 후보는 평가를 마칠 때까지 확정을 보류합니다.').appendTo(rag);
       }

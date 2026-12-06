@@ -62,6 +62,26 @@ NOTICE = ("검색 결과는 확인용 후보입니다. 위험 확정·위험도 
           "법령은 보유 원문 기준이며 현행성·적용 조건은 담당자가 확인해야 합니다.")
 
 
+RIDING = re.compile(r"오토바이|이륜차|이륜자동차|스쿠터|배달")
+HELMET_MISSING = re.compile(r"(?:헬멧|안전모).{0,12}(?:안\s*(?:쓰|써|썼|착용)|미착용|미지급|없이|없어|착용하지|쓰지)|(?:미착용|미지급)\s*(?:헬멧|안전모)")
+WET_RIDE = re.compile(r"빗길|눈길|우천|폭우|폭설|비(?:가)?\s*(?:오[는데]|올 때|내리)|눈(?:이)?\s*(?:오[는데]|내리)")
+LIFT = re.compile(r"승강기|덤웨이터|엘리베이터")
+OVERLOAD = re.compile(r"과적|과부하|(?:정격|적재|허용)?하중.{0,6}(?:초과|넘)|(?:짐|음식|그릇|화물|물건).{0,12}(?:너무\s*많이|과도하게|한도.{0,3}넘)")
+
+
+def card_context_terms(text):
+    """Use work context to translate everyday descriptions into card vocabulary."""
+    terms = []
+    if RIDING.search(text):
+        if HELMET_MISSING.search(text):
+            terms.append("승차용 안전모 개인 보호구 미착용")
+        if WET_RIDE.search(text):
+            terms.append("우천 기상조건 기상 악화 빗길 미끄러짐")
+    if LIFT.search(text) and OVERLOAD.search(text):
+        terms.append("적재하중 미준수 적재하중을 넘겨 운반구 고장")
+    return terms
+
+
 def _law_text(u):
     return " ".join(x for x in (u["law_name"], u["article_title"], u["heading"].split(" > ")[-1], u["search_text"]) if x)
 
@@ -207,8 +227,22 @@ class Engine:
         rows = self._card_rank(expanded, qvec)
         vehicle = bool(VEHICLE_EQUIPMENT.search(original))
         kitchen = bool(KITCHEN_ACTIVITY.search(original))
-        return [row for row in rows
-                if (vehicle if self.search_cards[row[0]]["id"] == VEHICLE_CARD else (not vehicle or kitchen))]
+        require_license_evidence = RIDING.search(original) and not re.search(r"면허|무자격", original)
+        load_only = (LIFT.search(original) and OVERLOAD.search(original)
+                     and not re.search(r"탑승|올라타|끼[임이였]|끼어|협착|출입문|손|몸|신체", original))
+        scoped = []
+        for row in rows:
+            card = self.search_cards[row[0]]
+            if card["id"] == VEHICLE_CARD and not vehicle:
+                continue
+            if card["id"] != VEHICLE_CARD and vehicle and not kitchen:
+                continue
+            if require_license_evidence and "면허" in card["title"]:
+                continue
+            if load_only and LIFT.search(card["section"]) and re.search(r"탑승|끼임|끼일|협착", card["title"]):
+                continue
+            scoped.append(row)
+        return scoped
 
     def _card_hits(self, original, text, qvec, k):
         return [r for r in self._scoped_rank(original, text, qvec) if self._card_ok(r)][:k]
@@ -320,7 +354,7 @@ class Engine:
 
     # ---------- 조회 ----------
     def expand(self, query):
-        added = []
+        added = card_context_terms(query)
         for key, values in self.synonyms.items():
             if key.lower() in query.lower():
                 added += [v for v in values if v not in added and v.lower() not in query.lower()]
@@ -497,7 +531,7 @@ class Engine:
             parts = [p.strip(" \t·-•") for p in SENTENCE.split(content or "")]
             n = 0
             for p in [p for p in parts if len(p) >= 2]:
-                words = None if VEHICLE_EQUIPMENT.search(p) else self.keyword_list(p)
+                words = None if VEHICLE_EQUIPMENT.search(p) or card_context_terms(p) else self.keyword_list(p)
                 pieces = [(w, "keyword") for w in words] if words else \
                     [(c, "clause") for c in (self.clauses(p) or [])] or [(p, None)]
                 for piece, kind in pieces:
