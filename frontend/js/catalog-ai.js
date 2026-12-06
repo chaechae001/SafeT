@@ -88,6 +88,6 @@
       if(!answers.length){S.toast('답변을 입력해 주세요.');return;}submit(answers);
     }).appendTo(parent);
   }
-  S.catalogAI={summary:summary,detail:function(it){if(!$('#ai-evidence').length)$('<section id="ai-evidence" class="section">').appendTo('#d-reason-box');evidence($('#ai-evidence').empty(),it);},
+  S.catalogAI={summary:summary,detail:function(it){var box=$('#ai-evidence').empty();evidence(box,it);box.prop('hidden',!box.children().length);},
     readonly:evidence,clear:function(){drafts={};},snapshot:function(){return drafts;},restore:function(x){drafts=x || {};},hasDraft:function(){return Object.keys(drafts).some(function(k){return !!drafts[k];});}};
 })(jQuery,window.SafeT);

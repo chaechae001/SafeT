@@ -484,3 +484,22 @@ def test_law_recommendation_manual_reset_and_history(client, rag_flow, monkeypat
     finally:
         with engine.begin() as db:
             db.execute(text('DELETE FROM law_feedback_logs WHERE eval_no=:n'), {'n':no})
+
+def test_mismatched_mapping_keeps_draft_usable(client, rag_flow, monkeypatch, tmp_path):
+    from services import law_editor
+    headers, _ = rag_flow
+    source = law_result()
+    monkeypatch.setenv('SAFET_RISK_LAW_URL', 'http://law.invalid')
+    monkeypatch.setattr(risk_law, 'analyze', lambda *args: source)
+    doc = create(client, rag_flow)
+    path = f"/evals/{doc['eval_no']}"
+    broken = tmp_path / 'mapping.json'
+    broken.write_text('{"version":1}', encoding='utf8')
+    monkeypatch.setenv('SAFET_LAW_MAPPING_V2', str(broken))
+    detail = client.get(path, headers=headers)
+    assert detail.status_code == 200
+    found = [i for i in detail.json()['items'] if (i.get('authoring') or {}).get('search_card')]
+    assert found
+    assert all(law_editor.choices(i) == [] for i in found)
+    saved = client.put(path, headers=headers, json=edits(detail.json()))
+    assert saved.status_code == 200, saved.text

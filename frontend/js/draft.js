@@ -171,12 +171,12 @@
     return $('<span class="signal" role="img"><i></i><i></i><i></i></span>').attr({ 'data-signal': sig, 'aria-label': '위험도 ' + GRADE_NAME[sig], title: '위험도 ' + GRADE_NAME[sig] });
   }
   SafeT.lightEl = lightEl;
-  /** 목록 카드 신호등. 계산된 등급이 있으면 그 색, 아직 판단 전(N)이고 현재 조치 입력이 필요하면 회색 신호등 옆에 '현재 조치 입력 전' */
-  function signalWithNote(sig, needCurrent) {
-    var $l = lightEl(sig);
-    if ((sig || 'N') !== 'N' || !needCurrent) return $l;
-    $l.attr({ 'aria-label': '위험도 판단 전 · 현재 조치 입력 전', title: '현재 조치 입력 전' });
-    return $('<span class="signal-note">').append($l, $('<span class="signal-note__text" aria-hidden="true">현재 조치 입력 전</span>'));
+  function listSignal(grade, initial) {
+    var light = lightEl(grade);
+    if (!initial || !grade || grade === 'N') return light;
+    var label = '초기 위험도 ' + GRADE_NAME[grade] + ' · 현재 조치 확인 전';
+    light.attr({'aria-label': label, title: label});
+    return $('<span class="signal-note">').append(light, $('<span class="signal-note__text">').text('초기'));
   }
 
   var dirty = false;
@@ -236,7 +236,7 @@
       var cstate = temp ? 'temp' : need ? 'need' : 'done';
       var $a = $('<a class="card risk-card" href="#v-risk">').attr('data-index', i).toggleClass('card--need', need);
       var badge = fromMachine(it) ? machineBadge(machineKind(it)) : null;
-      renderCardBody($a, no(i) + ' ' + it.job, badge, signalWithNote(it.signal, has(missing(it), 'current')), it.factor, it.type);
+      renderCardBody($a, no(i) + ' ' + it.job, badge, listSignal(it.signal === 'N' ? it.preview_signal : it.signal, it.signal === 'N' || (!it.none && !checkedCount(it.curr) && !it.controls_reviewed)), it.factor, it.type);
       var $st = $('<span class="risk-card__state">').appendTo($a);
       // 무엇이 남았는지 구체적으로 → 할 일은 아웃라인 버튼 모양, 완료·임시저장은 회색 배지
       var NEED = { current: '현재 조치 선택', signal: '저장해서 위험도 확인', plan: '개선대책 선택', owner: '담당자·예정일 지정' };
@@ -263,8 +263,7 @@
       var $a = $('<a class="card risk-card card--need card--pending" href="#v-risk" data-card="need" data-state="need">')
         .attr({ 'data-pending': c.scenario_id, 'aria-description': '확인 대기 후보입니다. 누르면 평가표에 추가됩니다.' });
       var preview = c.preview_signal || 'N';
-      var previewLabel = preview === 'N' ? '위험도 판단 전' : '예상 위험도 ' + GRADE_NAME[preview] + ' · 선택한 현재 조치 0개 기준';
-      var signal = lightEl(preview).attr({'aria-label': previewLabel, title: previewLabel});
+      var signal = listSignal(preview, true);
       renderCardBody($a, label, machineBadge(c.machine_kind), signal, c.title, c.type);
       $('<span class="risk-card__state">').append($('<span class="tag tag--todo">').text('현재 조치 선택'),
         $('<span class="risk-card__summary">').text('현재 조치 미확인 · 대책 0개')).appendTo($a);

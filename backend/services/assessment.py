@@ -63,6 +63,12 @@ def detail(db,email,no):
         catalog.enrich(it, json.dumps(state) if state else None)
         authoring_rag.enrich(it, it.get('catalog'))
         if m['eval_status'] == 'W':
+            if it['signal'] == 'N':
+                scenario = state.get('scenario') or {}
+                if it.get('authoring'):
+                    sid = it['authoring']['row'].get('scenario_id')
+                    scenario = authoring_rag.FOOD.get(sid, {})
+                it['preview_signal'] = risk_law.initial_signal(scenario)
             law_editor.add_draft_recommendations(it, str(m['eval_dt'])[:10])
         result['items'].append(it)
     saved = json.loads(m.get('authoring_snapshot') or '{}')

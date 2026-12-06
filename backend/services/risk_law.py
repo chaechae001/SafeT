@@ -315,6 +315,14 @@ def supplement_authoring(items, snapshot, scenarios, context, registered, *, rev
                                      if c['scenario_id'] not in grouped]
 
 
+def initial_signal(scenario):
+    """Display-only grade before a control is credited; older snapshots can lack a policy."""
+    try:
+        return evaluate(scenario, set(), answered=True)['signal']
+    except (KeyError, TypeError, ValueError):
+        return 'N'
+
+
 def pending_view(it):
     """화면 표시용 요약. 저장된 확인 대기 항목 전체(기준 조치·추천)는 서버에만 둔다."""
     card = it['risk_law']['card']
@@ -322,8 +330,7 @@ def pending_view(it):
     kind = (card.get('machine_kind') or 'registered') if card.get('from_machine') else 'input'
     scenario = it['catalog']
     # Candidate preview uses the same policy and zero selected controls as a newly accepted row.
-    preview = (evaluate(scenario, set(), answered=True)['signal']
-               if {'policy_version', 'controls', 'severity'} <= scenario.keys() else 'N')
+    preview = initial_signal(scenario)
     return dict(preview_signal=preview, scenario_id=scenario['id'], job=it['job'], title=it['title'], type=it['type'],
                 machine=card.get('input_text', ''), card_title=card.get('title', ''), machine_kind=kind,
                 notice=('글·음성 검색 후보 · 실제로 하는 작업인지 확인해 주세요.' if kind == 'input' else

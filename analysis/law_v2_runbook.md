@@ -19,7 +19,7 @@ py -3.11 -m ai.build_card_law_mapping --as-of 2026-11-26 --endpoint $env:EXAONE_
 
 ## 두 검색 서버 비교
 
-v1 프로세스에는 SAFET_LAW_MAPPING_V2를 설정하지 않는다. v2 프로세스에만 해당 환경변수를 완성된 contracts/cards_law_mapping_v2.json의 절대 경로로 설정한다. 각각 기존 risk_law_search.server 실행 명령을 사용하고 별도 포트를 지정한다. 법령 연결 이외의 설정은 동일하게 유지한다. 성능 검증을 통과한 뒤 개발 웹 앱의 SAFET_RISK_LAW_URL을 v2에 연결한다.
+v1 프로세스에는 SAFET_LAW_MAPPING_V2를 설정하지 않는다. v2 프로세스에만 해당 환경변수를 완성된 contracts/cards_law_mapping_v2.json의 절대 경로로 설정한다. v2 실행 시 추천표의 기준일을 명시한다. 예: `python -m ai.risk_law_search.server --law a --as-of 2026-11-26 --mode keyword --port 18121`. v1은 별도 포트에서 같은 기준일로 실행한다. 이후 시행본을 쓰려면 새 기준일로 추천표를 재생성하고 웹·검색 서버에 함께 배포한다. 법령 연결 이외의 설정은 동일하게 유지한다. 성능 검증을 통과한 뒤 개발 웹 앱의 SAFET_RISK_LAW_URL을 v2에 연결한다.
 
 ```powershell
 py -3.11 analysis/evaluate_v2.py contracts/eval_gold_v2.json --v1 http://127.0.0.1:18120/api/analyze --v2 http://127.0.0.1:18121/api/analyze --report analysis/law-comparison.md
@@ -29,7 +29,7 @@ py -3.11 analysis/evaluate_v2.py contracts/eval_gold_v2.json --v1 http://127.0.0
 
 ## 사용자 수정
 
-로컬 개발 DB에 backend/migrations/law_feedback_logs_v2.sql을 먼저 적용한다. 작성 중인 평가표의 위험 상세에서 관련 근거 → 관련 법령 선택·수정을 누른다. 추천이 있으면 최대 3개 중 하나를 눌러 저장한다. 빈 입력을 저장하면 원래 근거로 돌아간다. 직접 입력은 manual_text와 현재 revision을 보낸다. 직접 입력 창의 기존 전체 저장 경로도 같은 이력 테이블에 남긴다. 확정본은 읽기 전용이다.
+법령 편집 버전을 올리기 전에 대상 MariaDB에서 `backend/migrations/law_feedback_logs_v2.sql`을 먼저 적용하고 `SHOW COLUMNS FROM law_feedback_logs;`로 original_law_id, edit_kind, candidate_ids를 확인한다. 이후 웹을 배포하고 테스트 평가표에서 법령 교체·저장·재열기와 이력 1건 기록을 확인한다. 작성 중인 평가표의 위험 상세에서 관련 근거 → 관련 법령 선택·수정을 누른다. 추천이 있으면 최대 3개 중 하나를 눌러 저장한다. 빈 입력을 저장하면 원래 근거로 돌아간다. 직접 입력은 manual_text와 현재 revision을 보낸다. 직접 입력 창의 기존 전체 저장 경로도 같은 이력 테이블에 남긴다. 확정본은 읽기 전용이다.
 
 ## 12월 6일 로컬 A 평가표 재현
 

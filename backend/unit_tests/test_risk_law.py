@@ -426,3 +426,11 @@ def test_pending_preview_matches_risk_after_adding_without_controls():
         assert preview["preview_signal"] == state["current_result"]["signal"]
         assert preview["preview_signal"] in ("R", "Y", "G")
         assert row["signal"] == "N"  # A preview has not accepted the candidate.
+
+
+def test_initial_signal_uses_policy_without_changing_saved_controls():
+    original = copy.deepcopy(FRY)
+    assert risk_law.initial_signal(FRY) == risk_law.evaluate(FRY, set(), answered=True)['signal']
+    assert FRY == original
+    assert risk_law.initial_signal({}) == 'N'
+    assert risk_law.initial_signal(dict(FRY, policy_version='unknown')) == 'N'
