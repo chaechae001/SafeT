@@ -268,6 +268,7 @@ $env:ALLOW_DB_TESTS="1"; .venv\Scripts\python -m pytest -q; Remove-Item Env:ALLO
 ## API·화면 함께 실행
 
 `python backend/run_local.py --demo --migrate` (저장소 루트).
+법령 편집을 배포하기 전에는 대상 개발 DB에서 `python backend/run_local.py --authoring-rag --migrate --check`를 실행합니다. 이 명령은 이력 테이블을 생성하거나 기존 이력을 보존하며 필요한 열을 추가합니다. [법령 편집 검증 순서](../analysis/law_v2_runbook.md)를 따라 추천 교체와 재열기를 확인할 수 있습니다.
 기존 개인 개발 DB와 `.env`를 확인하고 평가표 추가 필드를 적용한 뒤 API·화면 서버를 실행합니다.
 설정만 검사하려면 `--check`를 추가합니다. [실행·검사 안내](../docs/implementation/assessment-authoring.md#pc에서-한-번에-실행).
 

@@ -29,7 +29,7 @@ py -3.11 analysis/evaluate_v2.py contracts/eval_gold_v2.json --v1 http://127.0.0
 
 ## 사용자 수정
 
-법령 편집 버전을 올리기 전에 대상 MariaDB에서 `backend/migrations/law_feedback_logs_v2.sql`을 먼저 적용하고 `SHOW COLUMNS FROM law_feedback_logs;`로 original_law_id, edit_kind, candidate_ids를 확인한다. 이후 웹을 배포하고 테스트 평가표에서 법령 교체·저장·재열기와 이력 1건 기록을 확인한다. 작성 중인 평가표의 위험 상세에서 관련 근거 → 관련 법령 선택·수정을 누른다. 추천이 있으면 최대 3개 중 하나를 눌러 저장한다. 빈 입력을 저장하면 원래 근거로 돌아간다. 직접 입력은 manual_text와 현재 revision을 보낸다. 직접 입력 창의 기존 전체 저장 경로도 같은 이력 테이블에 남긴다. 확정본은 읽기 전용이다.
+법령 편집 버전을 올리기 전에 설정된 개발 DB에서 `python backend/run_local.py --authoring-rag --migrate --check`로 마이그레이션을 적용한다. SQL로 배포하는 환경에서는 `backend/migrations/law_feedback_logs_v2.sql`을 실행한다. 두 경로 모두 재실행할 수 있다. 적용 후 `SHOW COLUMNS FROM law_feedback_logs;`로 original_law_id, edit_kind, candidate_ids를 확인한다. 이후 웹을 배포하고 테스트 평가표에서 법령 교체·저장·재열기와 이력 1건 기록을 확인한다. 작성 중인 평가표의 위험 상세에서 관련 근거 → 관련 법령 선택·수정을 누른다. 추천이 있으면 최대 3개 중 하나를 눌러 저장한다. 빈 입력을 저장하면 원래 근거로 돌아간다. 직접 입력은 manual_text와 현재 revision을 보낸다. 직접 입력 창의 기존 전체 저장 경로도 같은 이력 테이블에 남긴다. 확정본은 읽기 전용이다.
 
 ## 12월 6일 로컬 A 평가표 재현
 

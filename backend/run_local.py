@@ -11,6 +11,26 @@ from urllib.request import build_opener, ProxyHandler
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def mysql_migration_statement(statement, conn):
+    """Translate the guarded forms in the older MariaDB migration files for MySQL."""
+    import re
+    from sqlalchemy import inspect
+    ddl = '\n'.join(line for line in statement.splitlines() if not line.lstrip().startswith('--')).strip()
+    column = re.fullmatch(r'ALTER TABLE (\w+) ADD COLUMN IF NOT EXISTS (\w+) (.+)', ddl, re.I | re.S)
+    if column:
+        table, name, definition = column.groups()
+        if any(c['name'] == name for c in inspect(conn).get_columns(table)):
+            return None
+        return f'ALTER TABLE {table} ADD COLUMN {name} {definition}'
+    index = re.fullmatch(r'CREATE UNIQUE INDEX IF NOT EXISTS (\w+) ON (\w+) (.+)', ddl, re.I | re.S)
+    if index:
+        name, table, columns = index.groups()
+        if any(i['name'] == name for i in inspect(conn).get_indexes(table)):
+            return None
+        return f'CREATE UNIQUE INDEX {name} ON {table} {columns}'
+    return statement
+
+
 def check_db(migrate):
     from sqlalchemy import inspect, text
     from database import engine
@@ -25,11 +45,20 @@ def check_db(migrate):
             sql += '\n' + (ROOT / 'backend/migrations/20261117_catalog_risk.sql').read_text(encoding='utf-8')
         if os.getenv('SAFET_ASSESSMENT_MODE') in ('authoring_rag_v1', 'catalog_rls_v1'):  # catalog_rls_v1: 확인 대기 위험 보관
             sql += '\n' + (ROOT / 'backend/migrations/20261119_authoring_snapshot.sql').read_text(encoding='utf-8')
+        sql += '\n' + (ROOT / 'backend/migrations/law_feedback_logs_v2.sql').read_text(encoding='utf-8')
         with engine.begin() as conn:
             for stmt in sql.split(';'):
                 if stmt.strip():
-                    conn.execute(text(stmt))
+                    if not conn.dialect.is_mariadb:
+                        stmt = mysql_migration_statement(stmt, conn)
+                    if stmt:
+                        conn.execute(text(stmt))
     inspector = inspect(engine)
+    if os.getenv('SAFET_LAW_MAPPING_V2'):
+        table = 'law_feedback_logs'
+        required = {'original_law_id', 'edit_kind', 'candidate_ids'}
+        if not inspector.has_table(table) or not required <= {c['name'] for c in inspector.get_columns(table)}:
+            raise RuntimeError('법령 수정 이력 테이블을 준비해 주세요. --migrate로 적용할 수 있습니다.')
     columns = {c['name'] for c in inspector.get_columns('eval_mst')}
     if os.getenv('SAFET_ASSESSMENT_MODE') in ('authoring_rag_v1', 'catalog_rls_v1') and 'authoring_snapshot' not in columns:
         raise RuntimeError('검토 후보 저장 필드가 필요합니다. --migrate로 실행하세요.')
