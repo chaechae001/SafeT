@@ -4,13 +4,7 @@
   var drafts={};
   function key(item,q){return item+':'+q;}
   function evidence(parent,it){
-    if(it.authoring){
-      $('<h3>').text('입력에서 확인한 내용').appendTo(parent);
-      it.authoring.row.evidence.forEach(function(e){$('<p>').text(e.statement).appendTo(parent);});
-      var unknown=it.authoring.row.control_evidence.filter(function(e){return e.state==='unknown';}).length;
-      $('<p class="hint">').text('현재 안전조치 '+unknown+'개 미확인 · 미실시로 단정하지 않습니다.').appendTo(parent);
-      return;
-    }
+    if(it.authoring)return;
     var a=it.catalog && it.catalog.ai_analysis;if(!a)return;
     $('<h3>').text('AI가 찾은 위험 후보와 근거').appendTo(parent);
     $('<p>').text(a.rationale).appendTo(parent);
