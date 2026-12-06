@@ -119,7 +119,7 @@
   function payload(list) {
     return {revision:evaluation.revision,excluded_review_candidates:$('#rag-status-panel .candidate-exclusion:checked').map(function(){return this.value;}).get(),items:(list || items).map(function(it){
       function action(a){return {id:typeof a.id==='number'?a.id:null,text:a.text,checked:a.checked};}
-      return {id:it.id,work_reviewed:!!it.work_reviewed,curr:it.curr.map(action),plans:it.plans.map(action),none:it.none,controls_reviewed:!!it.controls_reviewed,keep:it.keep,owner:it.owner,due:it.due?it.due.replace(/\./g,'-'):null};
+      return {id:it.id,manual_law:it.manual_law,work_reviewed:!!it.work_reviewed,curr:it.curr.map(action),plans:it.plans.map(action),none:it.none,controls_reviewed:!!it.controls_reviewed,keep:it.keep,owner:it.owner,due:it.due?it.due.replace(/\./g,'-'):null};
     })};
   }
   function itQuestions(){return items.some(function(it){return it.catalog && it.catalog.ai_analysis && it.catalog.ai_analysis.questions.length;});}
@@ -171,12 +171,18 @@
     return $('<span class="signal" role="img"><i></i><i></i><i></i></span>').attr({ 'data-signal': sig, 'aria-label': '위험도 ' + GRADE_NAME[sig], title: '위험도 ' + GRADE_NAME[sig] });
   }
   SafeT.lightEl = lightEl;
-  /** 목록 카드 신호등. 계산된 등급이 있으면 그 색, 아직 판단 전(N)이고 현재 조치 입력이 필요하면 회색 신호등 옆에 '현재 조치 입력 전' */
-  function signalWithNote(sig, needCurrent) {
-    var $l = lightEl(sig);
-    if ((sig || 'N') !== 'N' || !needCurrent) return $l;
-    $l.attr({ 'aria-label': '위험도 판단 전 · 현재 조치 입력 전', title: '현재 조치 입력 전' });
-    return $('<span class="signal-note">').append($l, $('<span class="signal-note__text" aria-hidden="true">현재 조치 입력 전</span>'));
+  function hazardLight(grade, beforeReview) {
+    var light = lightEl(grade);
+    if (beforeReview && GRADE_NAME[grade] && grade !== 'N') {
+      var description = '조치 확인 전 위험도 ' + GRADE_NAME[grade];
+      light.attr({'aria-label': description, title: description});
+    }
+    return light;
+  }
+
+  function itemLight(it) {
+    var grade = it.signal === 'N' ? it.preview_signal : it.signal;
+    return hazardLight(grade, it.signal === 'N' || (!it.none && !checkedCount(it.curr) && !it.controls_reviewed));
   }
 
   var dirty = false;
@@ -200,7 +206,7 @@
     var nc = checkedCount(it.curr);
     var np = checkedCount(it.plans);
     if (it.signal === 'N') parts.push('판단 필요');
-    parts.push(it.none ? '현재 조치 없음' : (nc ? '현재 조치 ' + nc + '개' : it.assessment_mode==='input_based' ? '현재 조치 미확인' : '현재 조치 확인 필요'));
+    parts.push(it.none ? '현재 조치 없음' : (nc ? '현재 조치 ' + nc + '개' : '현재 조치 미확인'));
     if (it.signal === 'G' && !it.keep) {
       parts.push('유지 또는 대책 추가 선택 필요');
     } else if (it.signal === 'G' && it.keep === 'Y') {
@@ -216,6 +222,14 @@
     return parts.join(' · ');
   }
 
+  function renderCardBody($card, label, badge, signal, factor, type) {
+    var $head = $('<span class="card__head">').appendTo($card);
+    var $title = $('<span class="card__title">').text(label).appendTo($head);
+    if (badge) $title.append(' ', badge);
+    signal.appendTo($head);
+    $('<span class="card__meta">').text([factor, type].filter(Boolean).join(' · ')).appendTo($card);
+  }
+
   function renderList() {
     var $ol = $('#risk-list').empty();
     $.each(items, function (i, it) {
@@ -227,11 +241,8 @@
       var temp = !!dirtySet[i];
       var cstate = temp ? 'temp' : need ? 'need' : 'done';
       var $a = $('<a class="card risk-card" href="#v-risk">').attr('data-index', i).toggleClass('card--need', need);
-      var $head = $('<span class="card__head">').appendTo($a);
-      var $tt = $('<span class="card__title">').text(no(i) + ' ' + it.job).appendTo($head);
-      if (fromMachine(it)) $tt.append(' ', machineBadge(machineKind(it)));      // 기기에서 온 항목(출처 표시)
-      signalWithNote(it.signal, has(missing(it), 'current')).appendTo($head);
-      $('<span class="card__meta">').text(it.factor + ' · ' + it.type).appendTo($a);
+      var badge = fromMachine(it) ? machineBadge(machineKind(it)) : null;
+      renderCardBody($a, no(i) + ' ' + it.job, badge, itemLight(it), it.factor, it.type);
       var $st = $('<span class="risk-card__state">').appendTo($a);
       // 무엇이 남았는지 구체적으로 → 할 일은 아웃라인 버튼 모양, 완료·임시저장은 회색 배지
       var NEED = { current: '현재 조치 선택', signal: '저장해서 위험도 확인', plan: '개선대책 선택', owner: '담당자·예정일 지정' };
@@ -256,13 +267,12 @@
     if (filter === 'all' || filter === 'need') $.each(pendingRows(), function (k, c) {
       var n = items.length + k, label = no(n) + ' ' + c.job;
       var $a = $('<a class="card risk-card card--need card--pending" href="#v-risk" data-card="need" data-state="need">')
-        .attr({ 'data-pending': c.scenario_id, 'aria-label': label + ' · ' + machineWord(c.machine_kind) + ' ' + (c.machine || '') + ' 기준 · 눌러서 평가표에 추가하고 현재 조치 선택' });
-      var $head = $('<span class="card__head">').appendTo($a);
-      $('<span class="card__title">').text(label).append(' ', machineBadge(c.machine_kind)).appendTo($head);
-      signalWithNote('N', true).appendTo($head);
-      $('<span class="card__meta">').text(c.title + ' · ' + c.type).appendTo($a);
+        .attr({ 'data-pending': c.scenario_id, 'aria-description': '확인 대기 후보입니다. 누르면 평가표에 추가됩니다.' });
+      var preview = c.preview_signal || 'N';
+      var signal = hazardLight(preview, true);
+      renderCardBody($a, label, machineBadge(c.machine_kind), signal, c.title, c.type);
       $('<span class="risk-card__state">').append($('<span class="tag tag--todo">').text('현재 조치 선택'),
-        $('<span class="risk-card__summary">').text(machineWord(c.machine_kind) + ' ' + (c.machine || '') + ' 기준 · 실제 작업이면 선택')).appendTo($a);
+        $('<span class="risk-card__summary">').text('현재 조치 미확인 · 대책 0개')).appendTo($a);
       var $li = $('<li class="risk-item is-deletable is-pending">').append($a).appendTo($ol);
       // draft-edit.js 는 [data-delete-item] 이 붙은 버튼 누름을 막지 않으므로 같은 속성을 쓰고, 처리기는 data-dismiss-pending 을 먼저 본다
       $('<button class="risk-item__swipe-del" type="button" tabindex="-1">').html(SafeT.icon('trash') + '<span>제외</span>')
@@ -320,86 +330,94 @@
 
   /** 위험요인·법령 검색 모듈 연결 행(catalog_rls_v1). 생성 시(체크 0개)와 저장할 때마다 서버가 FOOD-3LEVEL-1.2로 계산한다. */
   function isRls(it) { return !!(it.catalog && it.catalog.risk_law); }
-  function renderRls(it) {
-    var $box = $('#d-rls').empty();
-    $('#d-rls-box').prop('hidden', !isRls(it));
-    if (!isRls(it)) return;
-    var ref = it.catalog.risk_law, card = ref.card || {}, law = ref.law || {};
-    $('<p>').text(ref.notice || 'AI 검색 결과 · 작성자 확인 후 사용').appendTo($box);
-    $.each(ref.warnings || [], function (_, w) { $('<p class="hint">').text('주의: ' + w).appendTo($box); });
-    // 등록 기기는 사업장 정기 작업의 기기라 '실제 작업 확인 필요' 문구를 뺌(출처만 표시)
-    var unreg = card.machine_kind === 'unregistered';
-    $('<p>').append($('<b>').text(card.from_machine ? (unreg ? '추가 기기 ' : '등록 기기 ') : '입력 문장 '),
-      document.createTextNode(card.from_machine ? (card.input_text || '') + (unreg ? ' (이번 평가에 추가한 기기 · 담당자가 실제 작업으로 확인해 추가)' : ' (사업장 등록 기기)') : '“' + (card.input_text || '') + '”')).appendTo($box);
-    $('<p>').append($('<b>').text('찾은 위험 카드 '), document.createTextNode((card.title || '') + ' (' + (card.card_id || '') + ')')).appendTo($box);
-    $('<p>').append($('<b>').text('위험도 기준 '), document.createTextNode(it.catalog.scenario.title + ' · ' + ((ref.scenario_link || {}).message || ''))).appendTo($box);
-    var $law = $('<p>').append($('<b>').text('관련 법령 후보 ')).appendTo($box);
-    if (law.candidate) {
-      $law.append(document.createTextNode(law.candidate.law_name + ' ' + (law.candidate.locator || '') + ' ' + (law.candidate.article_title || '')));
-      $('<br>').appendTo($law);
-    }
-    $('<span class="muted">').text((law.candidate ? '' : (law.basis || '후보 없음') + ' · ') + (law.status || '')).appendTo($law);
-    if ((ref.other_cards || []).length)
-      $('<p>').append($('<b>').text('같은 기준으로 합친 카드 '), document.createTextNode($.map(ref.other_cards, function (c) { return c.title; }).join(', '))).appendTo($box);
-    if ((ref.unmatched || []).length)
-      $('<p class="muted">').text('평가표 행으로 만들지 못한 후보 ' + ref.unmatched.length + '개: ' + $.map(ref.unmatched, function (c) { return c.title + '(' + c.reason + ')'; }).join(', ')).appendTo($box);
-  }
-
   /** 관련 근거(법적 기준). 위험요인·법령 검색 후보(risk_law.law.candidate) 또는 저장된 법령(it.law) */
-  function lawOf(it) {
-    var c = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law);
-    if (c && c.candidate) return { name: c.candidate.law_name, locator: c.candidate.locator, title: c.candidate.article_title,
-      quote: c.candidate.quote, from: c.candidate.effective_from, status: c.status || '자동 검색 후보 · 적용 여부는 작성자가 확인' };
-    if (it.law && it.law.name) return { name: it.law.name, locator: '', title: '', quote: it.law.summary || '', status: '' };
-    return null;
+  function saveLaw(body) {
+    var dialog = document.getElementById('law-editor');
+    if (busy || !dialog.open) return;
+    busy = true;
+    $('#law-editor button').prop('disabled',true);
+    body.revision = evaluation.revision;
+    SafeT.api.patch('/api/assessments/'+evalNo+'/items/'+cur().id+'/law',body)
+      .done(function(doc){
+        var saved = doc.items.find(function(item){return item.id === cur().id;});
+        evaluation = doc;
+        cur().manual_law = saved.manual_law;
+        cur().selected_law = saved.selected_law;
+        serverItems = JSON.parse(JSON.stringify(doc.items));
+        renderList(); renderDetail(); dialog.close(); SafeT.toast('관련 법령을 저장했어요.');
+      })
+      .fail(function(e){ $('#law-message').text(e.message || '저장하지 못했어요. 새로고침 후 다시 시도해 주세요.'); })
+      .always(function(){ busy=false; $('#law-editor button').prop('disabled',false); });
   }
+  $(document).on('click','#law-edit-open',function(){
+    if (busy) return;
+    var item = cur();
+    var ref = item.law_reference || (item.catalog && item.catalog.risk_law && item.catalog.risk_law.law) || {};
+    var choices = ref.candidates || (ref.candidate ? [ref.candidate] : []);
+    var container = $('#law-choices').empty();
+    choices.slice(0, 3).forEach(function (law, i) {
+      var selected = item.selected_law || (!item.manual_law && ref.candidate);
+      $('<button type="button" class="btn btn--block">')
+        .text((i + 1) + '. ' + [law.law_name, law.locator, law.article_title].filter(Boolean).join(' '))
+        .attr('aria-pressed', String(Boolean(selected && selected.id === law.id)))
+        .on('click', function () { saveLaw({law_id: law.id, from_recommendations: true}); }).appendTo(container);
+    });
+    $('#law-custom').val(item.manual_law || '');
+    $('#law-message').empty();
+    SafeT.closeModal(true);
+    document.getElementById('law-editor').showModal();
+    $('#law-custom').trigger('focus');
+  }).on('click','#law-close',function(){ document.getElementById('law-editor').close(); })
+    .on('click','#law-apply',function(){saveLaw({manual_text:$('#law-custom').val().trim()});});
   function lawUrl(l) {
     var art = (l.locator || '').match(/^제\d+조(의\d+)?/);
     return 'https://www.law.go.kr/법령/' + encodeURIComponent((l.name || '').replace(/\s+/g, '')) + (art ? '/' + encodeURIComponent(art[0]) : '');
   }
   function renderLaw(it) {
-    var l = lawOf(it);
+    var l = SafeT.catalogAI.lawOf(it);
     // 버튼에는 조문·제목(짧게 알아보기 쉬운 정보), 법령 이름은 창에서
-    $('#d-law-open-name').text(l ? ([l.locator, l.title].filter(Boolean).join(' ') || l.name) : '찾지 못함');
+    $('#d-law-open-name').text(l ? ([l.locator, l.title].filter(Boolean).join(' ') || l.name) : '적용 조문 확인 필요');
     $('#d-law-open').attr('aria-label', l ? '관련 근거: ' + l.name + ' ' + (l.locator || '') + ' 보기' : '관련 근거 없음');
     $('#d-law-open').toggleClass('is-empty', !l);
   }
   function openLaw() {
     var it = cur(); if (!it) return;
-    var l = lawOf(it), $b = $('#law-modal-body').empty();
+    var l = SafeT.catalogAI.lawOf(it), $b = $('#law-modal-body').empty();
     if (!l) {
-      $('<p>').text('이 위험에 맞는 법적 기준을 찾지 못했어요. 담당자가 확인해 주세요.').appendTo($b);
+      var ref = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law) || {};
+      $('<p>').text(ref.clarification || '현재 입력으로 직접 적용할 조항을 확인하기 어렵습니다.').appendTo($b);
     } else {
       $('<p class="law-modal__name">').text(l.name).appendTo($b);
       if (l.locator || l.title) $('<p class="law-modal__article">').text([l.locator, l.title].filter(Boolean).join(' · ')).appendTo($b);
       if (l.quote) $('<blockquote class="law-modal__quote">').text(l.quote).appendTo($b);
       if (l.status) $('<p class="hint">').text(l.status + (l.from ? ' · 시행 ' + l.from : '')).appendTo($b);
-      $('<a class="btn btn--block" target="_blank" rel="noopener">').attr('href', lawUrl(l)).text('법령 원문 보기 (국가법령정보센터)').appendTo($b);
+      if (!l.manual) $('<a class="btn btn--block" target="_blank" rel="noopener">').attr('href', lawUrl(l)).text('법령 원문 보기 (국가법령정보센터)').appendTo($b);
     }
+    $('<button type="button" class="btn btn--block" id="law-edit-open">관련 법령 선택·수정</button>').appendTo($b);
     SafeT.openModal('law-modal');
   }
 
   function renderChecks($list, arr, kind, it) {
     $list.empty();
-    if(kind==='curr' && it.assessment_mode==='input_based'){
+    if(kind==='curr' && it.assessment_mode==='input_based' && !Object.keys(it.authoring.control_options || {}).length){
       if(!arr.length)$('<p class="hint">').text('입력에서 실시가 확인된 안전조치가 없습니다. 조치가 없다고 판단한 것은 아닙니다.').appendTo($list);
       arr.forEach(function(a){$('<p>').text(a.text).appendTo($list);});
       return;
     }
-    // 후보는 3개만 보임(체크한 후보·직접 추가는 항상 보임). 위험도 계산용 내부 문구(기준 조치 ID 등)는 화면에 표시하지 않음
+    // 현재 조치는 전체 표시. 개선대책 후보는 3개만 보임(체크한 후보·직접 추가는 항상 보임). 위험도 계산용 내부 문구(기준 조치 ID 등)는 화면에 표시하지 않음
     var shown = 0;
     // 개선대책 후보 중 이미 현재 안전조치로 고른 것('현재 조치 중')은 3개에 세지 않고, 그만큼 다음 후보를 더 보여 줌
     var inUse = {};
     if (kind === 'plan') $.each(it.curr || [], function (_, c) { if (c.checked) inUse[baseText(c.text)] = true; });
     $.each(arr, function (_, a) {
       var dup = kind === 'plan' && a.ai && !a.checked && inUse[baseText(a.text)];
-      if (a.ai && !a.checked && !dup && shown >= 3) return;
-      if (a.ai && !dup) shown += 1;
+      if (kind === 'plan' && a.ai && !a.checked && !dup && shown >= 3) return;
+      if (a.ai && !a.checked && !dup) shown += 1;
       var id = 'chk-' + a.id;
       var $row = a.ai ? $('<label class="check">') : $('<div class="check">');
       var $in = $('<input type="checkbox">').attr({ id: id, 'data-kind': kind, 'data-id': a.id }).prop('checked', a.checked);
       var $txt = a.ai ? $('<span class="check__text">') : $('<label class="check__text">').attr('for', id);
-      $txt.text((a.ai ? a.text.replace(/\s*—\s*미실시·미흡 부분 개선$/, '') : a.text) + ' ');   // 반복 꼬리말은 화면에서만 숨김(저장 값은 그대로)
+      $txt.text((a.ai ? baseText(a.text) : a.text) + ' ');   // 반복 꼬리말은 화면에서만 숨김(저장 값은 그대로)
       if (!a.ai) $txt.append($('<span class="src src--manual">').text('직접 추가'));
       $row.append($in, $txt);
       if (!a.ai) {
@@ -422,7 +440,7 @@
 
   /** 현재 안전조치로 이미 고른 조치는 개선대책 목록에서 회색 비활성 + '현재 조치 중' 배지.
       (이미 대책으로 체크돼 있던 것은 체크를 풀 수 있게 누를 수 있는 상태로 두고 배지만 표시) */
-  function baseText(t) { return String(t || '').replace(/\s*—\s*미실시·미흡 부분 개선$/, '').trim(); }
+  function baseText(t) { return String(t || '').replace(/\s*—\s*(?:미실시·미흡 부분 개선|미확인 항목의 개선 후보)$/, '').trim(); }
   function markPlansInUse(it) {
     var inUse = {};
     $.each(it.curr || [], function (_, a) { if (a.checked) inUse[baseText(a.text)] = true; });
@@ -449,13 +467,22 @@
     var head = $('<div class="proj-card__head">').appendTo($p);
     $('<h3 class="proj-card__title">예상 위험도 분석</h3>').appendTo(head);
     if (it.assessment_mode === 'input_based') {
+      var help = $('<button type="button" class="proj-card__info" aria-label="예상 위험도 계산 설명" aria-controls="d-projection-help" aria-expanded="false">?</button>').appendTo(head);
       if (it.judged && it.after && it.after !== 'N') {   // 2026-11-25: 입력 기반도 개선대책 반영 예상 위험도(1.2)
         $('<div class="proj-card__row">').append(
           $('<span class="proj-card__side">').append($('<span class="proj-card__label">').text('현재'), lightEl(it.signal || 'N'), $('<b class="proj-card__grade">').attr('data-signal', it.signal || 'N').text(GRADE_NAME[it.signal || 'N'])),
           $('<span class="proj-card__arrow" aria-hidden="true">→</span>'),
           $('<span class="proj-card__side">').append($('<span class="proj-card__label">').text('개선 후 예상'), lightEl(it.after), $('<b class="proj-card__grade">').attr('data-signal', it.after).text(GRADE_NAME[it.after]))).appendTo($p);
       }
-      $('<p class="proj-card__muted">').text(it.judged ? '현재 위험도는 입력 근거 기준이며, 선택한 개선대책이 모두 이행된다고 가정해 예상 위험도를 계산합니다.' : '개선대책을 고르고 저장하면 예상 위험도를 계산해요.').appendTo($p);
+      $('<p class="proj-card__muted">').text(!it.judged ? '바뀐 조치를 저장하면 예상 위험도를 다시 계산해요.' : it.keep === 'Y' ? '현재 상태 유지를 선택해 현재와 같은 등급을 적용합니다.' : it.after && it.after !== 'N' ? '선택한 개선대책이 모두 이행된다고 가정한 예상 위험도입니다.' : '기준 조치와 연결되는 개선대책을 고르고 저장해 주세요.').appendTo($p);
+      var explanation = $('<div id="d-projection-help" class="proj-card__detail" hidden>').appendTo($p);
+      $('<p>').text('현재 등급은 확인한 안전조치를 기준으로 계산합니다. 개선 후 등급은 선택한 대책까지 모두 실시한다고 가정한 값입니다.').appendTo(explanation);
+      $('<p>').text('개선대책을 선택해도 남은 위험에 따라 등급이 같을 수 있습니다. 조치를 바꾸면 입력 내역을 저장해 다시 계산해 주세요.').appendTo(explanation);
+      help.on('click', function () {
+        var expand = explanation.prop('hidden');
+        explanation.prop('hidden', !expand);
+        help.attr('aria-expanded', String(expand));
+      });
       return;
     }
     var pr = it.catalog.projected_result, controls = it.catalog.scenario && it.catalog.scenario.controls;
@@ -533,7 +560,7 @@
     $('#d-job').text(it.job);
     $('#d-signal, #d-signal-label').attr('data-signal', it.signal);
     $('#d-signal-text').text(SIGNAL_TEXT[it.signal]);
-    $('#d-risk-chip').replaceWith(lightEl(it.signal).attr('id', 'd-risk-chip').addClass('signal--lg'));   // 글자 없는 신호등
+    $('#d-risk-chip').replaceWith(itemLight(it).attr('id', 'd-risk-chip').addClass('signal--lg'));   // 글자 없는 신호등
     $('#d-type').text(it.type);
     $('#d-title').text(it.title);
     $('#d-desc').text(it.desc).prop('hidden', need || !it.desc);
@@ -550,16 +577,9 @@
     $('#d-law-box').prop('hidden', true);   // '관련 근거' 버튼·창으로 대체
     $('#d-judge-box').prop('hidden', !isN);
     if(it.catalog)$('#d-judge-box p').text('하고 있는 조치를 고르거나 ‘현재 조치 없음’을 체크한 뒤 저장해 주세요.');   // 짧게
-    renderRls(it);
     renderLaw(it);
 
     if(SafeT.catalogAI)SafeT.catalogAI.detail(it);
-    if(it.authoring){
-      var reviewLabel=$('<label>').appendTo('#ai-evidence');
-      $('<input type="checkbox" class="work-review">').prop('checked',!!it.work_reviewed).appendTo(reviewLabel)
-        .on('change',function(){it.work_reviewed=this.checked;dirty=true;});
-      reviewLabel.append(' 실제 작업과 입력 근거를 확인했습니다.');
-    }
     renderChecks($('#d-curr-list'), it.curr, 'curr', it);
     $('[data-add="curr"]').prop('hidden',it.assessment_mode==='input_based');
 
@@ -767,7 +787,7 @@
     }
     list.push({ id: uid(), text: text, ai: false, checked: true });   // 추가한 항목은 체크된 상태
     if (kind === 'curr') {it.none = false;it.controls_reviewed=true;}   // 직접 추가(체크됨) = 선택함
-    if(it.catalog){it.judged=false;}
+    if (it.catalog || it.assessment_mode === 'input_based') it.judged = false;
     if (kind === 'plan') { it.judged = false; applyDefaultOwner(it); }   // 담당자·예정일 기본값
     markDirty();
     renderDetail();
@@ -1044,7 +1064,25 @@
           return;
         }
       }
-      $('#btn-confirm-ok').prop('disabled', false);
+      var reviews = $('#confirm-work-reviews').empty();
+      var reviewItems = items.filter(function (it) { return !!it.authoring; });
+      function updateConfirm() {
+        $('#btn-confirm-ok').prop('disabled', reviewItems.some(function (it) { return !it.work_reviewed; }));
+      }
+      if (reviewItems.length) $('<p>').text('항목별로 실제 작업과 입력 근거를 확인해 주세요.').appendTo(reviews);
+      reviewItems.forEach(function (it) {
+        var section = $('<div class="section">').appendTo(reviews);
+        $('<b>').text(it.job + ' · ' + it.title).appendTo(section);
+        var row = it.authoring.row || {};
+        var evidence = (row.evidence || []).map(function (entry) { return entry.statement; }).filter(Boolean);
+        if (!evidence.length && it.authoring.search_card) evidence.push(it.authoring.search_card.input_text);
+        $('<p class="hint">').text(evidence.filter(Boolean).join(' · ') || '연결된 입력 문장 없음 · 현장 작업과 대조해 주세요.').appendTo(section);
+        var btn = $('<button type="button" class="btn">').appendTo(section);
+        function label() { btn.attr('aria-pressed', String(!!it.work_reviewed)).text(it.work_reviewed ? '확인 완료' : '이 작업 확인'); }
+        btn.on('click', function () { it.work_reviewed = !it.work_reviewed; dirty = true; label(); updateConfirm(); });
+        label();
+      });
+      updateConfirm();
     });
 
     $('#btn-confirm-ok').on('click', function () {
@@ -1169,8 +1207,8 @@
         if (kind === 'plan' && on && applyDefaultOwner(it)) renderOwner(it);   // 기본값 알림은 뺌(화면의 담당자 칸에 바로 보임)
       }
       markDirty();
-      if(it.catalog){
-        if(kind==='curr' || kind==='none'){it.controls_reviewed = it.none || checkedCount(it.curr) > 0;}
+      if(it.catalog || it.assessment_mode === 'input_based'){
+        if(it.catalog && (kind==='curr' || kind==='none')){it.controls_reviewed = it.none || checkedCount(it.curr) > 0;}
         it.judged=false;renderProjection(it);   // '저장하면 다시 계산' 카드
         $('#d-signal-text').text(SIGNAL_TEXT[it.signal]+' · 마지막 저장 기준(체크 변경 저장 전)');
         if(kind!=='plan')$('#d-reason').text('현재 조치 변경 · 저장 후 재계산 필요');

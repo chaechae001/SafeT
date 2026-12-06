@@ -19,9 +19,22 @@ def row(sid='FRY', supported=()):
 
 def test_regrade_uses_food_matrix_and_rewrites_reason():
     r = authoring_rag.regrade(row())
-    assert (r['grade'], r['policy_version']) == ('중', 'FOOD-3LEVEL-1.2') and '‘중’입니다(FOOD-3LEVEL-1.2)' in r['rationale']
+    assert (r['grade'], r['policy_version']) == ('중', 'FOOD-3LEVEL-1.2') and '반영한 기준 조치: 없음' in r['rationale']
     assert authoring_rag.regrade(row(supported=CRIT))['grade'] == '중'
+    mixer = row('MIX', [c['id'] for c in authoring_rag.FOOD['MIX']['controls']])
+    assert authoring_rag.regrade(mixer)['grade'] == '상'
+    assert mixer['current_controls']  # 원래 입력 근거는 후보 정렬과 검토용으로 보존한다.
     assert authoring_rag.regrade(row('FIRE'))['grade'] == '상'
+
+
+def test_regrading_preserves_original_input_reason_in_snapshot():
+    candidate = row()
+    original_reason = candidate['rationale']
+    authoring_rag.regrade(candidate)
+    assert candidate['input_rationale'] == original_reason
+    assert candidate['rationale'] != original_reason
+    authoring_rag.regrade(candidate)
+    assert candidate['input_rationale'] == original_reason
 
 
 def test_projected_signal_lowers_with_checked_plans():
@@ -33,3 +46,10 @@ def test_projected_signal_lowers_with_checked_plans():
     assert authoring_rag.projected_signal(item, [A(text='1.1 전용 조치', checked=True)], None) == 'Y'  # 1.2에 없는 ID는 제외
     fire = dict(authoring=dict(row=row('FIRE')))
     assert authoring_rag.projected_signal(fire, plans([c['id'] for c in authoring_rag.FOOD['FIRE']['controls']]), None) == 'Y'
+
+
+def test_maintain_current_uses_edited_controls_even_with_leftover_plans():
+    item = dict(authoring=dict(row=row(supported=CRIT)))
+    plans = [A(text=c['id'] + ' 계획', checked=True) for c in FRY['controls']]
+    for selected in (set(), set(CRIT)):
+        assert authoring_rag.projected_signal(item, plans, 'Y', selected) == authoring_rag.food_result('FRY', selected)['signal']

@@ -142,7 +142,7 @@ def main():
     cli.add_argument("--data", default=os.getenv("RISK_LAW_DATA_DIR", str(ROOT / "docs" / "chroma")),
                      help="법령 HWPX와 risk_card_data.md가 있는 폴더")
     cli.add_argument("--cards", default=os.getenv("RISK_LAW_CARD_FILE"), help="카드 파일 경로(기본: 데이터 폴더의 risk_card_data.md)")
-    cli.add_argument("--as-of", default=os.getenv("RISK_LAW_AS_OF"), help="평가일 YYYY-MM-DD(기본: 오늘)")
+    cli.add_argument("--as-of", default=os.getenv("RISK_LAW_AS_OF"), help="평가일 YYYY-MM-DD(기본: v2 추천표 기준일, 추천표가 없으면 오늘)")
     cli.add_argument("--mode", choices=("hybrid", "keyword"), default=os.getenv("RISK_LAW_MODE", "hybrid"),
                      help="hybrid: e5 임베딩+키워드(기본), keyword: 키워드만(모델 없음)")
     cli.add_argument("--model", default=os.getenv("RISK_LAW_MODEL"), help="임베딩 모델(기본 intfloat/multilingual-e5-small)")

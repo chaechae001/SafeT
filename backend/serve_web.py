@@ -33,6 +33,14 @@ def browser_configuration():
     )
 
 
+class PageFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
+
+
+app.mount('/pages', PageFiles(directory=frontend / 'pages'))
 app.mount('/api', api)
-for directory in ('css', 'js', 'pages', 'public'):
+for directory in ('css', 'js', 'public'):
     app.mount('/' + directory, StaticFiles(directory=frontend / directory))

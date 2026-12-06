@@ -1,0 +1,1002 @@
+{
+  "source_only": true,
+  "version": 2,
+  "as_of": "2026-11-26",
+  "supplement_hash": "47893d9a9d8355285c0894dfb26df5f745564cd3a37e46e6aaff1774fe5439c2",
+  "source_hashes": [
+    "9ed9e67ecf7f56278e1f893e89e5e21fc6c005aa892520e0fb4dbd613ec75b55",
+    "5b535e151c23a88a8e9ea85fea33016b34ae716ccfbb13403475da54e99ce3f5",
+    "6995978d33b0a40038c8885f2ec112438f400f5067b1271bab529a1535acb401",
+    "22ed2a9ffa146c0c3173f71b6ab5b036e4c1addaadae51b33842845f217561aa",
+    "2d684d5468ba4d17ba4d0a304d9d100d1e6c99b0a23d6b1983085068b43ed5c1",
+    "e35a8f8b37aa1c621b4c33a59a0d54534428f936c1092b8ac8ac23e0719c9f45",
+    "ef27312f4bbcd235ca6f79482408dc49010b6b408e4f2c7be83d4c60b24d4afc",
+    "f185d4bd06894dcd9d8ed5f3df24d2cbb1089dd0bd43010310e7c5c873d9ab82",
+    "559ce6d9a091109ccfb240349d0e9fb424b29488786c39914549585e0dc93f73"
+  ],
+  "card_hash": "5fa589ecaebcbca4d6690c151f69173909c6c222b11565425f1831a32e655633",
+  "threshold": 0.0,
+  "cards": {
+    "FOOD-01-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-01-C2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-01-C3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-01-C4": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-01-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:08@20261013:art80:p1",
+          "article_title": "운전면허",
+          "summary": "다만, 제2조제19호나목의 원동기를 단 차 중 「교통약자의 이동편의 증진법」 제2조제1호에 따른 교통약자가 최고속도 시속 20킬로미터 이하로만 운행될 수 있는 차를 운전하는 경우에는 그러하지 아니하다.<개정 2020.",
+          "score": 1.6277761459350586
+        }
+      ]
+    },
+    "FOOD-01-H2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art37:p1",
+          "article_title": "악천후 및 강풍 시 작업 중지",
+          "summary": "제37조(악천후 및 강풍 시 작업 중지) ① 사업주는 비ㆍ눈ㆍ바람 또는 그 밖의 기상상태의 불안정으로 인하여 근로자가 위험해질 우려가 있는 경우 작업을 중지하여야 한다.",
+          "score": 0.7495808601379395
+        }
+      ]
+    },
+    "FOOD-01-H3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-01-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art32:p1",
+          "article_title": "보호구의 지급 등",
+          "summary": "물건을 운반하거나 수거ㆍ배달하기 위하여 「도로교통법」 제2조제18호가목5)에 따른 이륜자동차 또는 같은 법 제2조제19호에 따른 원동기장치자전거를 운행하는 작업: 「도로교통법 시행규칙」 제32조제1항 각 호의 기준에 적합한 승차용 안전모",
+          "score": 2.3863766193389893
+        }
+      ]
+    },
+    "FOOD-02-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-02-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art673:p1",
+          "article_title": "배달종사자에 대한 안전조치 등",
+          "summary": "이동통신단말장치의 소프트웨어를 통하여 「도로교통법」 제49조에 따른 운전자의 준수사항 등 안전운행 및 산업재해 예방에 필요한 사항에 대한 정기적 고지",
+          "score": 1.6309399604797363
+        }
+      ]
+    },
+    "FOOD-02-H2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-03-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-03-C2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-03-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art30:p0",
+          "article_title": "계단의 난간",
+          "summary": "제30조(계단의 난간) 사업주는 높이 1미터 이상인 계단의 개방된 측면에 안전난간을 설치하여야 한다.",
+          "score": 0.7202333807945251
+        }
+      ]
+    },
+    "FOOD-03-H2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art21:p0",
+          "article_title": "통로의 조명",
+          "summary": "다만, 갱도 또는 상시 통행을 하지 아니하는 지하실 등을 통행하는 근로자에게 휴대용 조명기구를 사용하도록 한 경우에는 그러하지 아니하다.",
+          "score": 1.4589112997055054
+        }
+      ]
+    },
+    "FOOD-04-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-04-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art243:p2",
+          "article_title": "소화설비",
+          "summary": "② 제1항의 소화설비는 건축물등의 규모ㆍ넓이 및 취급하는 물질의 종류 등에 따라 예상되는 폭발이나 화재를 예방하기에 적합하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "suitable_extinguishing_equipment"
+        },
+        {
+          "id": "law:02@20260302:art243:p1",
+          "article_title": "소화설비",
+          "summary": "제243조(소화설비) ① 사업주는 건축물, 별표 7의 화학설비 또는 제5절의 위험물 건조설비가 있는 장소, 그 밖에 위험물이 아닌 인화성 유류 등 폭발이나 화재의 원인이 될 우려가 있는 물질을 취급하는 장소(이하 이 조에서 “건축물등”이라 한다)에는 소화설비를 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "extinguishing_equipment"
+        }
+      ]
+    },
+    "FOOD-04-H2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art232:p1",
+          "article_title": "폭발 또는 화재 등의 예방",
+          "summary": "제232조(폭발 또는 화재 등의 예방) ① 사업주는 인화성 액체의 증기, 인화성 가스 또는 인화성 고체가 존재하여 폭발이나 화재가 발생할 우려가 있는 장소에서 해당 증기ㆍ가스 또는 분진에 의한 폭발 또는 화재를 예방하기 위해 환풍기, 배풍기(排風機) 등 환기장치를 적절하게 설치해야 한다.<개정 2021. 5. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "flammable_gas_explosion"
+        }
+      ]
+    },
+    "FOOD-04-H3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-05-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
+    },
+    "FOOD-05-C2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art22:p1",
+          "article_title": "통로의 설치",
+          "summary": "제22조(통로의 설치) ① 사업주는 작업장으로 통하는 장소 또는 작업장 내에 근로자가 사용할 안전한 통로를 설치하고 항상 사용할 수 있는 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "obstructed_passage"
+        }
+      ]
+    },
+    "FOOD-05-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
+    },
+    "FOOD-05-H2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
+    },
+    "FOOD-05-H3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-06-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art42:p4",
+          "article_title": "추락의 방지",
+          "summary": "이 경우 사업주는 근로자가 다음 각 호의 사항을 준수하도록 조치해야 한다.<신설 2024.",
+          "score": 3.0192959308624268
+        }
+      ]
+    },
+    "FOOD-06-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art42:p4",
+          "article_title": "추락의 방지",
+          "summary": "이 경우 사업주는 근로자가 다음 각 호의 사항을 준수하도록 조치해야 한다.<신설 2024.",
+          "score": 1.2939280271530151
+        }
+      ]
+    },
+    "FOOD-06-H2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art42:p4",
+          "article_title": "추락의 방지",
+          "summary": "이동식 사다리의 넘어짐을 방지하기 위해 다음 각 목의 어느 하나 이상에 해당하는 조치를 할 것",
+          "score": 1.4434188604354858
+        }
+      ]
+    },
+    "FOOD-06-H3": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art24:p1",
+          "article_title": "사다리식 통로 등의 구조",
+          "summary": "사다리식 통로의 기울기는 75도 이하로 할 것.",
+          "score": 1.3602118492126465
+        }
+      ]
+    },
+    "FOOD-06-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art42:p4",
+          "article_title": "추락의 방지",
+          "summary": "안전모를 착용하되, 작업 높이가 2미터 이상인 경우에는 안전모와 안전대를 함께 착용할 것",
+          "score": 3.3613414764404297
+        }
+      ]
+    },
+    "FOOD-07-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art86:p6",
+          "article_title": "탑승의 제한",
+          "summary": "⑥ 사업주는 소형화물용 엘리베이터에 근로자를 탑승시켜서는 아니 된다. 다만, 소형화물용 엘리베이터의 수리ㆍ조정 및 점검 등의 작업을 하는 경우에는 그러하지 아니하다.<개정 2019. 4. 19.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "dumbwaiter_passenger"
+        }
+      ]
+    },
+    "FOOD-07-C2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-07-H1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-07-H2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art135:p0",
+          "article_title": "과부하의 제한 등",
+          "summary": "제135조(과부하의 제한 등) 사업주는 제132조제1항 각 호의 양중기에 그 적재하중을 초과하는 하중을 걸어서 사용하도록 해서는 아니 된다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "dumbwaiter_overload"
+        }
+      ]
+    },
+    "FOOD-07-H3": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art20:p0",
+          "article_title": "출입의 금지 등",
+          "summary": "추락에 의하여 근로자에게 위험을 미칠 우려가 있는 장소",
+          "score": 0.43952229619026184
+        }
+      ]
+    },
+    "FOOD-08-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-08-C2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다. 다만, 덮개가 설치되어 있는 등 기계의 구조상 근로자가 위험해질 우려가 없는 경우에는 그렇지 않다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "powered_machine_cleaning"
+        }
+      ]
+    },
+    "FOOD-08-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art87:p8",
+          "article_title": "원동기ㆍ회전축 등의 위험 방지",
+          "summary": "6.",
+          "score": 1.6455965042114258
+        }
+      ]
+    },
+    "FOOD-08-H2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다. 다만, 덮개가 설치되어 있는 등 기계의 구조상 근로자가 위험해질 우려가 없는 경우에는 그렇지 않다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "powered_machine_cleaning"
+        },
+        {
+          "id": "law:02@20260302:art92:p2",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "② 사업주는 제1항에 따라 기계의 운전을 정지한 경우에 다른 사람이 그 기계를 운전하는 것을 방지하기 위하여 기계의 기동장치에 잠금장치를 하고 그 열쇠를 별도 관리하거나 표지판을 설치하는 등 필요한 방호 조치를 하여야 한다.",
+          "score": 2.281611680984497
+        }
+      ]
+    },
+    "FOOD-08-H3": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:03@20261027:art89:p1",
+          "article_title": "자율안전확인의 신고",
+          "summary": "다만, 다음 각 호의 어느 하나에 해당하는 경우에는 신고를 면제할 수 있다.",
+          "score": 4.119393348693848
+        }
+      ]
+    },
+    "FOOD-08-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art94:p0",
+          "article_title": "작업모 등의 착용",
+          "summary": "제94조(작업모 등의 착용) 사업주는 동력으로 작동되는 기계에 근로자의 머리카락 또는 의복이 말려 들어갈 우려가 있는 경우에는 해당 근로자에게 작업에 알맞은 작업모 또는 작업복을 착용하도록 하여야 한다.",
+          "score": 2.3993594646453857
+        }
+      ]
+    },
+    "FOOD-08-H5": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art87:p1",
+          "article_title": "원동기ㆍ회전축 등의 위험 방지",
+          "summary": "제87조(원동기ㆍ회전축 등의 위험 방지) ① 사업주는 기계의 원동기ㆍ회전축ㆍ기어ㆍ풀리ㆍ플라이휠ㆍ벨트 및 체인 등 근로자가 위험에 처할 우려가 있는 부위에 덮개ㆍ울ㆍ슬리브 및 건널다리 등을 설치하여야 한다.",
+          "score": 0.7651271820068359
+        }
+      ]
+    },
+    "FOOD-08-H6": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art130:p2",
+          "article_title": "식품가공용 기계에 의한 위험 방지",
+          "summary": "6.",
+          "score": 0.9437150955200195
+        }
+      ]
+    },
+    "FOOD-09-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-09-H1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-09-H2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-10-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art441:p1",
+          "article_title": "사용 전 점검 등",
+          "summary": "1.",
+          "score": 0.7274492383003235
+        }
+      ]
+    },
+    "FOOD-10-H2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-10-H3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-10-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art225:p0",
+          "article_title": "위험물질 등의 제조 등 작업 시의 조치",
+          "summary": "1.",
+          "score": 1.207050085067749
+        }
+      ]
+    },
+    "FOOD-10-H5": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art232:p2",
+          "article_title": "폭발 또는 화재 등의 예방",
+          "summary": "② 사업주는 제1항에 따른 증기나 가스에 의한 폭발이나 화재를 미리 감지하기 위하여 가스 검지 및 경보 성능을 갖춘 가스 검지 및 경보 장치를 설치해야 한다.",
+          "score": 0.29172322154045105
+        },
+        {
+          "id": "law:02@20260302:art257:p0",
+          "article_title": "덮개 등의 접합부",
+          "summary": "제257조(덮개 등의 접합부) 사업주는 화학설비 또는 그 배관의 덮개ㆍ플랜지ㆍ밸브 및 콕의 접합부에 대해서는 접합부에서 위험물질등이 누출되어 폭발ㆍ화재 또는 위험물이 누출되는 것을 방지하기 위하여 적절한 개스킷(gasket)을 사용하고 접합면을 서로 밀착시키는 등 적절한 조치를 하여야 한다.",
+          "score": 0.16902920603752136
+        }
+      ]
+    },
+    "FOOD-10-H6": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art77:p0",
+          "article_title": "전체환기장치",
+          "summary": "1.",
+          "score": 0.5058439373970032
+        }
+      ]
+    },
+    "FOOD-11-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art665:p0",
+          "article_title": "중량의 표시 등",
+          "summary": "주로 취급하는 물품에 대하여 근로자가 쉽게 알 수 있도록 물품의 중량과 무게중심에 대하여 작업장 주변에 안내표시를 할 것",
+          "score": 1.1255042552947998
+        }
+      ]
+    },
+    "FOOD-11-H2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-11-H3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-11-H4": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "FOOD-11-H5": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art632:p1",
+          "article_title": "냉장실 등의 작업",
+          "summary": "다만, 해당 설비의 내부에 외부와 연결된 경보장치가 설치되어 있는 경우에는 그러하지 아니하다.",
+          "score": 3.545341968536377
+        },
+        {
+          "id": "law:02@20260302:art632:p2",
+          "article_title": "냉장실 등의 작업",
+          "summary": "② 사업주는 냉장실ㆍ냉동실 등 밀폐하여 사용하는 시설이나 설비의 출입문을 잠그는 경우에 내부에 작업자가 있는지를 반드시 확인하여야 한다.",
+          "score": 2.8195722103118896
+        }
+      ]
+    },
+    "OPS-03-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
+    },
+    "OPS-03-H2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-03-H3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-03-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art666:p0",
+          "article_title": "작업자세 등",
+          "summary": "제666조(작업자세 등) 사업주는 근로자가 중량물을 인력으로 들어올리는 작업을 하는 경우에 무게중심을 낮추거나 대상물에 몸을 밀착하도록 하는 등 근로자에게 신체의 부담을 줄일 수 있는 자세에 대하여 알려야 한다.<개정 2024.",
+          "score": 1.9411232471466064
+        }
+      ]
+    },
+    "OPS-04-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art87:p8",
+          "article_title": "원동기ㆍ회전축 등의 위험 방지",
+          "summary": "⑧ 사업주는 분쇄기ㆍ파쇄기ㆍ마쇄기ㆍ미분기ㆍ혼합기 및 혼화기 등(이하 “분쇄기등”이라 한다)을 가동하거나 원료가 흩날리거나 하여 근로자가 위험해질 우려가 있는 경우 해당 부위에 덮개를 설치하는 등 필요한 조치를 해야 하며, 분쇄기등의 가동 중 덮개를 열어야 하는 경우에는 다음 각 호의 어느 하나 이상에 해당하는 조치를 해야 한다.<개정 2024. 6. 28.>\n1. 근로자가 덮개를 열기 전에 분쇄기등의 가동을 정지하도록 할 것\n2. 분쇄기등과 덮개 간에 연동장치를 설치하여 덮개가 열리면 분쇄기등이 자동으로 멈추도록 할 것\n3. 분쇄기등에 광전자식 방호장치 등 감응형(感應形) 방호장치를 설치하여 근로자의 신체가 위험한계에 들어가게 되면 분쇄기등이 자동으로 멈추도록 할 것",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "dough_mixer_in_motion"
+        }
+      ]
+    },
+    "OPS-04-H2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-04-H3": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art87:p1",
+          "article_title": "원동기ㆍ회전축 등의 위험 방지",
+          "summary": "제87조(원동기ㆍ회전축 등의 위험 방지) ① 사업주는 기계의 원동기ㆍ회전축ㆍ기어ㆍ풀리ㆍ플라이휠ㆍ벨트 및 체인 등 근로자가 위험에 처할 우려가 있는 부위에 덮개ㆍ울ㆍ슬리브 및 건널다리 등을 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "noodle_roller_entanglement"
+        }
+      ]
+    },
+    "OPS-04-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art302:p1",
+          "article_title": "전기 기계ㆍ기구의 접지",
+          "summary": "11.",
+          "score": 2.211872100830078
+        },
+        {
+          "id": "law:02@20260302:art304:p5",
+          "article_title": "누전차단기에 의한 감전방지",
+          "summary": "1.",
+          "score": 1.305730938911438
+        }
+      ]
+    },
+    "OPS-04-H5": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art666:p0",
+          "article_title": "작업자세 등",
+          "summary": "제666조(작업자세 등) 사업주는 근로자가 중량물을 인력으로 들어올리는 작업을 하는 경우에 무게중심을 낮추거나 대상물에 몸을 밀착하도록 하는 등 근로자에게 신체의 부담을 줄일 수 있는 자세에 대하여 알려야 한다.<개정 2024.",
+          "score": 1.293263554573059
+        },
+        {
+          "id": "law:02@20260302:art664:p0",
+          "article_title": "작업 시간과 휴식시간 등의 배분",
+          "summary": "제664조(작업 시간과 휴식시간 등의 배분) 사업주는 근로자가 중량물을 인력으로 들어올리거나 운반하는 작업을 하는 경우에 근로자가 취급하는 물품의 중량ㆍ취급빈도ㆍ운반거리ㆍ운반속도 등 인체에 부담을 주는 작업의 조건에 따라 작업시간과 휴식시간 등을 적정하게 배분해야 한다.<개정 2024.",
+          "score": 1.282351016998291
+        }
+      ]
+    },
+    "OPS-05-H1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-05-H2": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art232:p1",
+          "article_title": "폭발 또는 화재 등의 예방",
+          "summary": "제232조(폭발 또는 화재 등의 예방) ① 사업주는 인화성 액체의 증기, 인화성 가스 또는 인화성 고체가 존재하여 폭발이나 화재가 발생할 우려가 있는 장소에서 해당 증기ㆍ가스 또는 분진에 의한 폭발 또는 화재를 예방하기 위해 환풍기, 배풍기(排風機) 등 환기장치를 적절하게 설치해야 한다.<개정 2021. 5. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "flammable_gas_explosion"
+        },
+        {
+          "id": "law:02@20260302:art232:p2",
+          "article_title": "폭발 또는 화재 등의 예방",
+          "summary": "② 사업주는 제1항에 따른 증기나 가스에 의한 폭발이나 화재를 미리 감지하기 위하여 가스 검지 및 경보 성능을 갖춘 가스 검지 및 경보 장치를 설치해야 한다.",
+          "score": 0.3148230314254761
+        }
+      ]
+    },
+    "OPS-05-H3": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art302:p1",
+          "article_title": "전기 기계ㆍ기구의 접지",
+          "summary": "11.",
+          "score": 2.114453077316284
+        },
+        {
+          "id": "law:02@20260302:art304:p5",
+          "article_title": "누전차단기에 의한 감전방지",
+          "summary": "1.",
+          "score": 1.2785987854003906
+        },
+        {
+          "id": "law:02@20260302:art304:p1",
+          "article_title": "누전차단기에 의한 감전방지",
+          "summary": "대지전압이 150볼트를 초과하는 이동형 또는 휴대형 전기기계ㆍ기구",
+          "score": 0.14529941976070404
+        }
+      ]
+    },
+    "OPS-05-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art663:p0",
+          "article_title": "중량물의 제한",
+          "summary": "제663조(중량물의 제한) 사업주는 근로자가 중량물을 인력으로 들어올리는 작업을 하는 경우에 과도한 무게로 인하여 근로자의 목ㆍ허리 등 근골격계에 무리한 부담을 주지 않도록 최대한 노력해야 한다.<개정 2024.",
+          "score": 1.0002869367599487
+        }
+      ]
+    },
+    "OPS-06-H1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-06-H2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-06-H3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-06-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art130:p2",
+          "article_title": "식품가공용 기계에 의한 위험 방지",
+          "summary": "고정식 가드 또는 울타리를 설치하여 근로자의 신체가 위험한계에 들어가는 것을 방지할 것",
+          "score": 0.3236083686351776
+        }
+      ]
+    },
+    "OPS-07-H1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
+    },
+    "OPS-07-H2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-07-H3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-07-H4": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art302:p1",
+          "article_title": "전기 기계ㆍ기구의 접지",
+          "summary": "11.",
+          "score": 1.9677760601043701
+        },
+        {
+          "id": "law:02@20260302:art304:p1",
+          "article_title": "누전차단기에 의한 감전방지",
+          "summary": "11.",
+          "score": 0.7311568260192871
+        }
+      ]
+    },
+    "OPS-09-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
+    },
+    "OPS-10-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-11-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-14-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다. 다만, 덮개가 설치되어 있는 등 기계의 구조상 근로자가 위험해질 우려가 없는 경우에는 그렇지 않다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "powered_machine_cleaning"
+        }
+      ]
+    },
+    "OPS-15-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art663:p0",
+          "article_title": "중량물의 제한",
+          "summary": "제663조(중량물의 제한) 사업주는 근로자가 중량물을 인력으로 들어올리는 작업을 하는 경우에 과도한 무게로 인하여 근로자의 목ㆍ허리 등 근골격계에 무리한 부담을 주지 않도록 최대한 노력해야 한다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "heavy_manual_lifting"
+        }
+      ]
+    },
+    "OPS-16-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art232:p1",
+          "article_title": "폭발 또는 화재 등의 예방",
+          "summary": "제232조(폭발 또는 화재 등의 예방) ① 사업주는 인화성 액체의 증기, 인화성 가스 또는 인화성 고체가 존재하여 폭발이나 화재가 발생할 우려가 있는 장소에서 해당 증기ㆍ가스 또는 분진에 의한 폭발 또는 화재를 예방하기 위해 환풍기, 배풍기(排風機) 등 환기장치를 적절하게 설치해야 한다.<개정 2021. 5. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "flammable_gas_explosion"
+        }
+      ]
+    },
+    "OPS-17-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-18-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art42:p1",
+          "article_title": "추락의 방지",
+          "summary": "제42조(추락의 방지) ① 사업주는 근로자가 추락하거나 넘어질 위험이 있는 장소[작업발판의 끝ㆍ개구부(開口部) 등을 제외한다]또는 기계ㆍ설비ㆍ선박블록 등에서 작업을 할 때에 근로자가 위험해질 우려가 있는 경우 비계(飛階)를 조립하는 등의 방법으로 작업발판을 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "elevated_cleaning"
+        },
+        {
+          "id": "law:02@20260302:art72:p0",
+          "article_title": "후드",
+          "summary": "후드(hood) 형식은 가능하면 포위식 또는 부스식 후드를 설치할 것",
+          "score": 0.2434631884098053
+        }
+      ]
+    },
+    "OPS-19-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art243:p2",
+          "article_title": "소화설비",
+          "summary": "② 제1항의 소화설비는 건축물등의 규모ㆍ넓이 및 취급하는 물질의 종류 등에 따라 예상되는 폭발이나 화재를 예방하기에 적합하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "fryer_oil_fire"
+        }
+      ]
+    },
+    "OPS-20-H1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-21-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-22-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "OPS-23-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art192:p0",
+          "article_title": "비상정지장치",
+          "summary": "다만, 무동력상태로만 사용하여 근로자가 위험해질 우려가 없는 경우에는 그러하지 아니하다.",
+          "score": 0.3403399586677551
+        },
+        {
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다.",
+          "score": 0.15476194024085999
+        }
+      ]
+    },
+    "OPS-24-C1": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "EDU-C1": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
+    },
+    "EDU-C2": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "EDU-C3": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "EDU-C4": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "EDU-H01": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "EDU-H02": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
+    },
+    "EDU-H03": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "EDU-H04": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art30:p0",
+          "article_title": "계단의 난간",
+          "summary": "제30조(계단의 난간) 사업주는 높이 1미터 이상인 계단의 개방된 측면에 안전난간을 설치하여야 한다.",
+          "score": 3.251391887664795
+        }
+      ]
+    },
+    "EDU-H05": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:08@20261013:art50:p3",
+          "article_title": "특정 운전자의 준수사항",
+          "summary": "③ 이륜자동차와 원동기장치자전거(개인형 이동장치는 제외한다)의 운전자는 행정안전부령으로 정하는 인명보호 장구를 착용하고 운행하여야 하며, 동승자에게도 착용하도록 하여야 한다.<개정 2013.",
+          "score": 3.345411777496338
+        }
+      ]
+    },
+    "EDU-H06": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "EDU-H07": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art241:p2",
+          "article_title": "화재위험작업 시의 준수사항",
+          "summary": "화기작업에 따른 인근 가연성물질에 대한 방호조치 및 소화기구 비치",
+          "score": 3.575288772583008
+        }
+      ]
+    },
+    "EDU-H08": {
+      "status": "NO_LAW",
+      "candidates": []
+    },
+    "EDU-H09": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다. 다만, 덮개가 설치되어 있는 등 기계의 구조상 근로자가 위험해질 우려가 없는 경우에는 그렇지 않다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "powered_machine_cleaning"
+        }
+      ]
+    },
+    "EDU-H10": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art114:p0",
+          "article_title": "회전시험 중의 위험 방지",
+          "summary": "제114조(회전시험 중의 위험 방지) 사업주는 고속회전체[(터빈로터ㆍ원심분리기의 버킷 등의 회전체로서 원주속도(圓周速度)가 초당 25미터를 초과하는 것으로 한정한다.",
+          "score": 0.10008670389652252
+        }
+      ]
+    },
+    "VEH-FIRE-01": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:06-02@20241201:art11:p1",
+          "article_title": "자동차에 설치 또는 비치하는 소화기",
+          "summary": "1.",
+          "score": 4.500055313110352
+        }
+      ]
+    },
+    "KITCHEN-FALLING-OBJECT": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art14:p2",
+          "article_title": "낙하물에 의한 위험의 방지",
+          "summary": "② 사업주는 작업으로 인하여 물체가 떨어지거나 날아올 위험이 있는 경우 낙하물 방지망, 수직보호망 또는 방호선반의 설치, 출입금지구역의 설정, 보호구의 착용 등 위험을 방지하기 위하여 필요한 조치를 하여야 한다. 이 경우 낙하물 방지망 및 수직보호망은 「산업표준화법」 제12조에 따른 한국산업표준(이하 “한국산업표준”이라 한다)에서 정하는 성능기준에 적합한 것을 사용하여야 한다.<개정 2017. 12. 28., 2022. 10. 18.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "falling_work_object"
+        }
+      ]
+    }
+  },
+  "scope_policy": "direct-duty-v1",
+  "reviewed_duty_version": 5
+}

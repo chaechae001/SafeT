@@ -27,6 +27,9 @@ def test_ai_questions_common_grades_preserved_inputs(client,ai_flow):
     body['items'][0].update(owner={'type':'R','name':'근로자'},due='2026-12-01')
     r=client.put(url,headers=h,json=body);assert r.status_code==200,r.text
     doc=r.json();assert doc['items'][0]['signal']=='N' and doc['items'][0]['after']=='N'
+    assert item['preview_signal'] == doc['items'][0]['preview_signal'] == 'Y'
+    reopened = client.get(url, headers=h).json()
+    assert reopened['items'] == doc['items']
     assert client.post(url+'/confirm',headers=h,json=edits(doc)).status_code==422
     report['candidates'][0]['questions']=[]
     answer={'revision':doc['revision'],'answers':[{'item_id':item['id'],'question_id':'Q1','answer':'실제로 튀김을 합니다.'}]}
@@ -39,7 +42,10 @@ def test_ai_questions_common_grades_preserved_inputs(client,ai_flow):
     doc=r.json();assert doc['items'][0]['signal']=='Y' and doc['items'][0]['after']=='G'  # 1.2 · FRY S2
     r=client.post(url+'/confirm',headers=h,json=edits(doc));assert r.status_code==200,r.text
     assert client.post(url+'/risk-answers',headers=h,json={'revision':r.json()['revision'],'answers':answer['answers']}).status_code==409
-    assert client.get(url,headers=h).json()['items'][0]['catalog']['ai_analysis']['model']=='synthetic-test'
+    final = client.get(url, headers=h).json()
+    assert final['eval_status'] == 'C'
+    assert final['items'][0]['signal'] == 'Y' and 'preview_signal' not in final['items'][0]
+    assert final['items'][0]['catalog']['ai_analysis']['model'] == 'synthetic-test'
 
 
 def test_invalid_answers_and_upstream_failure_rollback(client,ai_flow,monkeypatch):

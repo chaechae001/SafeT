@@ -314,6 +314,7 @@
     base: BASE,
     get: function (path) { return request('GET', path); },
     post: function (path, body) { return request('POST', path, body || {}); },
+    patch: function (path, body) { return request('PATCH', path, body); },
     put: function (path, body) { return request('PUT', path, body || {}); },
     del: function (path) { return request('DELETE', path); },
     download: download

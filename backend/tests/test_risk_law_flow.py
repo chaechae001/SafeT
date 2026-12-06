@@ -289,3 +289,16 @@ def test_ux025_machine_list_change_during_analysis_keeps_draft(client, rls_flow,
     with engine.begin() as c:
         n = c.execute(text("SELECT COUNT(*) FROM workplace_machine WHERE work_no=:w AND machine_nm='제빙기'"), {'w': p['work_no']}).scalar()
     assert n == 1
+
+
+def test_manual_law_survives_recalculation_and_can_be_cleared(client, rls_flow):
+    headers, _ = rls_flow
+    doc = create(client, rls_flow)
+    body = edits(doc)
+    body['items'][0]['manual_law'] = '합성 시연 기준'
+    saved = put(client, headers, doc, body)
+    reopened = put(client, headers, saved, edits(saved))
+    assert reopened['items'][0]['manual_law'] == '합성 시연 기준'
+    clear = edits(reopened)
+    clear['items'][0]['manual_law'] = ''
+    assert put(client, headers, reopened, clear)['items'][0]['manual_law'] == ''

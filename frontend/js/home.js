@@ -114,6 +114,7 @@
     }
     if (e.eval_status === 'W') {
       $('<a class="btn btn--block eval-card__continue" href="draft.html">').html(ico('pencil') + '이어서 작성하기').appendTo($row);
+      dl().appendTo($row);
       // 작성 중 평가표는 카드에서 바로 삭제(휴지통으로, 30일 안에 복원). 확정·서명된 평가표는 서버도 삭제를 막음
       $('<button class="btn eval-card__delete" type="button">').html(ico('trash'))
         .attr({ 'data-delete-eval': e.eval_no, 'aria-label': (e.eval_nm || '평가표') + ' 삭제' })

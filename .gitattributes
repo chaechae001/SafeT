@@ -1,2 +1,6 @@
 # 예시 결과서 PDF는 줄바꿈 변환 없이 그대로 보관(UX-024)
 docs/ui-review/UX-024/sample-report.pdf binary
+
+# The published v2 manifest records the original byte hashes of these two card sources.
+docs/chroma/risk_card_data.md text eol=crlf
+ai/risk_law_search/vehicle_fire_card.jsonl text eol=crlf

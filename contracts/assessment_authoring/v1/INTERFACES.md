@@ -54,7 +54,7 @@ unknown의 statement는 부족·상충 이유이며 evidence_refs=[]가 가능�
 validate(..., legal_registry=...)는 신뢰된 등록 자료와 ID/URL/시나리오 연결을 대조한다. 법률적 적용성 검증 도구가 아니다.
 검사 중 example.invalid 법령은 합성 등록 테스트 전용이며 실제 문서에 인용하지 않는다.
 
-## 계산·처리 상태
+## 입력 분석 단계의 계산·처리 상태
 
 assessment_mode=input_based, base_policy_version=CATALOG-MVP-1.1,
 decision_policy_version=CATALOG-MVP-1.1-AUTO-1.0.
@@ -81,9 +81,9 @@ AssessmentCore는 통합 검사용 핵심 결과다. 서비스는 기존 catalog
 | 저장 내용 | 원천 |
 | --- | --- |
 | assessment_mode·정책 버전·result_status·unmatched_risks | AssessmentCore와 카탈로그 버전 |
-| 현재 등급·S·C·행 상태 | AssessmentCore.items |
+| 현재 등급·S·C·행 상태 | 분석 근거는 AssessmentCore.items에 보존. 서비스의 현재 등급은 FOOD-3LEVEL-1.2와 점주가 저장한 조치로 계산 |
 | 위험 설명·근거·가정 | 검증된 AnalysisBundle |
-| 현재 조치 | supported 입력 근거만. 없으면 “입력에서 확인된 조치 없음” |
+| 현재 조치 | 2026-12-06 확정 A안. 전체 기준 조치를 미선택으로 생성하며 supported는 후보 정렬에만 사용. 저장한 조치만 현재 등급에, 개선계획은 예상 등급에 반영 |
 | 개선대책 | 카탈로그 plan_text. 현재 시행 사실로 저장하지 않음 |
 | 문헌·법령 참조 | 검증된 RetrievalBundle |
 | input_revision·모델/프롬프트/자료 버전 | 기존 실행 메타데이터 |

@@ -106,6 +106,31 @@ def test_법령_검색후보는_상태문구와_함께_표시():
     assert rs._law(dict(law=None, catalog_state='깨진 값'))['law'] is None                    # 읽지 못하면 비움
 
 
+def test_v2_law_display_uses_only_the_applied_reference():
+    import json
+
+    candidate = {'law_name': '검증 법령', 'locator': '제2조', 'article_title': '설비 확인'}
+    other = dict(candidate, locator='제3조')
+    ref = {'mapping_version': 2, 'candidate': candidate, 'candidates': [candidate, other]}
+    def rendered(reference, **edit):
+        state = dict(risk_law={'law': reference}, **edit)
+        row = dict(DTL[0], law='기존 저장 법령', catalog_state=json.dumps(state))
+        ctx = rs.build_context(1, lambda sql, params: [row] if 'FROM eval_dtl' in sql else fetch(sql, params))
+        return rs.render_html(ctx)
+
+    automatic = rendered(ref)
+    assert '제2조' in automatic and '자동 검색 후보 · 적용 여부는 작성자가 확인' in automatic
+    assert '제3조' not in automatic and '기존 저장 법령' not in automatic
+    selected = rendered(ref, selected_law=other, manual_law='검증 법령 제3조')
+    assert '제3조' in selected and '작성자가 선택한 법령' in selected and '제2조' not in selected
+    manual = rendered(ref, manual_law='수기로 적은 조항')
+    assert '수기로 적은 조항' in manual and '작성자 직접 입력' in manual and '제2조' not in manual
+    withheld = rendered(dict(ref, candidate=None))
+    assert '적용 조문 확인 필요' in withheld and '기존 저장 법령' not in withheld
+    legacy = rendered(dict(ref, mapping_version=1))
+    assert '기존 저장 법령' in legacy and '제2조' not in legacy
+
+
 def test_결과서_로고와_모바일_용지():
     html = rs.render_html(rs.build_context(1, fetch))
     assert 'data:image/png;base64,' in html and 'a5 portrait' in html

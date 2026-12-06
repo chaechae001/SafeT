@@ -31,7 +31,7 @@ def share_url(token: str) -> str:
 def qr_svg(url: str) -> str:
     """QR 코드 SVG 문자열 (화면에 바로 넣음)"""
     import segno
-    return segno.make(url, error="m").svg_inline(scale=8, border=2, dark="#1d2420", light="#ffffff")
+    return segno.make(url, error="m").svg_inline(scale=8, border=4, omitsize=True, dark="#1d2420", light="#ffffff")
 
 
 def _shareable(db, email, no, lock=False):

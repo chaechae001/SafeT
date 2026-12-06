@@ -3,6 +3,7 @@
 실행 (backend 폴더에서, 테스트용 DB 또는 ALLOW_DB_TESTS=1): .venv\\Scripts\\python -m pytest tests/test_share.py -q
 """
 import uuid
+from xml.etree import ElementTree
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -56,7 +57,11 @@ def test_링크는_평가표당_1개_7일(client, setup):
     b = client.post(f"/evals/{no}/share", headers=setup["auth"])
     assert a.status_code == 200 and token_of(a) == token_of(b)                     # 다시 눌러도 같은 링크
     body = a.json()
-    assert body["item_count"] == 1 and body["share"]["qr_svg"].startswith("<svg")
+    assert body["item_count"] == 1
+    svg = ElementTree.fromstring(body["share"]["qr_svg"])
+    # The mobile share modal scales the full symbol and its quiet zone into a square.
+    left, top, width, height = map(float, svg.attrib["viewBox"].split())
+    assert left == top == 0 and width == height and width > 0
     row = db_one("SELECT COUNT(*) c, MAX(DATEDIFF(expire_dt, ins_dt)) d FROM eval_share WHERE eval_no = :n", n=no)
     assert (row["c"], row["d"]) == (1, 7)
     rep = db_one("SELECT r.sign_yn FROM eval_share s JOIN eval_report r ON r.report_no = s.report_no WHERE s.eval_no = :n", n=no)

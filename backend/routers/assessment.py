@@ -34,7 +34,48 @@ def remove(eval_no:int,dtl_no:int,body:RemoveRisk,user:dict=Depends(current_user
 def pending_rows(eval_no:int,body:PendingReview,user:dict=Depends(current_user),db:Session=Depends(get_db)):
     return service.review_pending(db,user['email'],eval_no,body)
 
+from fastapi import HTTPException
+from pydantic import BaseModel, Field
+from services import law_editor
 from schemas.catalog_ai import RiskAnswers
+
+
+class LawEdit(BaseModel):
+    from_recommendations: bool = False
+    revision: int = Field(ge=0)
+    law_id: str | None = Field(default=None, max_length=255)
+    manual_text: str | None = Field(default=None, max_length=200)
+
+
+@router.patch("/api/assessments/{assessment_id}/items/{item_id}/law")
+def edit_law(assessment_id:int,item_id:int,body:LawEdit,user:dict=Depends(current_user),db:Session=Depends(get_db)):
+    email=user["email"]
+    try:
+        m=service.owned(db,email,assessment_id,True)
+        service.writable(m,body.revision)
+        item=next((it for it in service.detail(db,email,assessment_id)["items"] if it["id"]==item_id),None)
+        if not item:
+            raise HTTPException(404,"평가 항목을 찾지 못했습니다.")
+        if (body.law_id is None)==(body.manual_text is None):
+            raise HTTPException(422,"법령 ID 또는 직접 입력 중 하나를 선택하세요.")
+        value=(body.manual_text or "").strip()
+        if body.from_recommendations and body.law_id not in {c["id"] for c in law_editor.choices(item)}:
+            raise HTTPException(422, "이 평가 항목의 추천 법령을 선택해 주세요.")
+        if body.law_id is not None:
+            u=law_editor.corpus().get(body.law_id)
+            if not u or (u["effective_from"] and u["effective_from"]>str(m["eval_dt"])[:10]):
+                raise HTTPException(422,"평가일에 사용할 수 없는 조문입니다.")
+            value=f"{u['law_name']} {u['locator']} {u['article_title']}"
+            if len(value)>200:
+                raise HTTPException(422,"법령 표시명이 200자를 초과합니다.")
+        law_editor.write(db,assessment_id,item,body.revision+1,email,value,body.law_id)
+        service.execute(db,"UPDATE eval_mst SET revision=revision+1,upt_dt=:t,upt_nm=:e WHERE eval_no=:n",
+                        t=service.now(),e=email,n=assessment_id)
+        db.commit()
+        return service.detail(db,email,assessment_id)
+    except Exception:
+        db.rollback()
+        raise
 
 @router.post('/evals/{eval_no}/risk-answers', summary='초안의 추가 답변 분석·근거 갱신')
 def risk_answers(eval_no:int,body:RiskAnswers,user:dict=Depends(current_user),db:Session=Depends(get_db)):

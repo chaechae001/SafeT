@@ -265,9 +265,12 @@ $env:ALLOW_DB_TESTS="1"; .venv\Scripts\python -m pytest -q; Remove-Item Env:ALLO
 
 위의 "### 테스트" 실행 방법은 이 조건을 갖춘 뒤에 동작합니다.
 
+새 A방식 평가표에는 시나리오의 기준 조치 전체를 미선택 후보로 제시하며 입력에서 발견한 조치를 먼저 보여 줍니다. 처음 신호등은 확인된 조치 0개의 기준 등급입니다. 점주가 이미 실시 중인 조치를 선택해 저장하면 현재 등급을 다시 계산합니다. 선택한 개선대책은 개선 후 예상 등급에만 반영합니다.
+
 ## API·화면 함께 실행
 
 `python backend/run_local.py --demo --migrate` (저장소 루트).
+법령 편집을 배포하기 전에는 대상 개발 DB에서 `python backend/run_local.py --authoring-rag --migrate --check`를 실행합니다. 이 명령은 이력 테이블을 생성하거나 기존 이력을 보존하며 필요한 열을 추가합니다. [법령 편집 검증 순서](../analysis/law_v2_runbook.md)를 따라 추천 교체와 재열기를 확인할 수 있습니다.
 기존 개인 개발 DB와 `.env`를 확인하고 평가표 추가 필드를 적용한 뒤 API·화면 서버를 실행합니다.
 설정만 검사하려면 `--check`를 추가합니다. [실행·검사 안내](../docs/implementation/assessment-authoring.md#pc에서-한-번에-실행).
 

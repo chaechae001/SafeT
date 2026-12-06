@@ -54,13 +54,16 @@ def _d(v, fmt="%Y.%m.%d"):
 def _law(d) -> dict:
     """관련 법령. 저장된 law 칸이 우선, 비어 있으면 일반 평가표(catalog_rls_v1)의 검색 후보(catalog_state.risk_law.law).
     검색 후보는 '자동 검색 후보 · 적용 여부 작성자 확인' 상태 문구를 함께 넣어 확정 법령처럼 보이지 않게 한다 (UX-020)."""
-    if d.get("law"):
-        return {"law": d["law"], "law_summary": d.get("law_summary"), "law_note": None}
     try:
         state = json.loads(d.get("catalog_state") or "{}")
     except (TypeError, ValueError):
         state = {}
+    if isinstance(state, dict) and state.get("manual_law"):
+        return {"law": state["manual_law"], "law_summary": None,
+                "law_note": "작성자가 선택한 법령" if state.get("selected_law") else "작성자 직접 입력"}
     law = ((state.get("risk_law") or {}).get("law") or {}) if isinstance(state, dict) else {}
+    if d.get("law") and law.get("mapping_version") != 2:
+        return {"law": d["law"], "law_summary": d.get("law_summary"), "law_note": None}
     c = law.get("candidate") or {}
     if not c.get("law_name"):
         return {"law": None, "law_summary": None, "law_note": None}

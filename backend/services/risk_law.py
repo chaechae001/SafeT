@@ -15,6 +15,7 @@ import urllib.error
 import urllib.request
 
 from services.auth import AuthError
+from domain.risk_policy import evaluate
 
 SOURCE = 'catalog_rls_v1'
 USABLE = ('auto', 'confirmed')  # 카드→시나리오 연결 상태 중 행을 만들 수 있는 것
@@ -55,7 +56,12 @@ def _law(risk):
     if law:
         view = {k: law.get(k) for k in ('id', 'law_name', 'locator', 'article_title', 'effective_from', 'quote')}
         view['quote'] = (view['quote'] or '')[:500]
-    return dict(candidate=view, basis=(risk.get('law_basis') or '')[:300],
+    clarification = {
+        'FOOD-01-C4': '누가 신호를 위반했는지 확인해 주세요.',
+        'OPS-05-H1': '취급한 국물의 양과 온도를 확인해 주세요.',
+        'OPS-06-H2': '운반물의 무게와 운반 횟수, 계단 상태를 확인해 주세요.',
+    }.get(risk.get('card_id')) if not view else None
+    return dict(clarification=clarification, mapping_version=risk.get("law_mapping_version",1), candidate=view, candidates=risk.get('law_candidates', [view] if view else []), basis=(risk.get('law_basis') or '')[:300],
                 status='자동 검색 후보 · 적용 여부는 작성자가 확인')
 
 
@@ -127,7 +133,7 @@ def rows(result, catalog, registered=None, *, separate_sources=False):
             link = risk.get('scenario') or {}
             sid = link.get('scenario_id')
             from_machine = unit.get('source') == 'MACHINE'
-            card = dict(card_id=risk['card_id'], title=risk['title'][:200], risk_type=risk.get('risk_type'),
+            card = dict(document_source=risk.get('source'), passage=risk.get('text'), card_id=risk['card_id'], title=risk['title'][:200], risk_type=risk.get('risk_type'),
                         input_text=(unit.get('text') or '')[:500], source=unit.get('source_label'),
                         machine_code=machine_identity(unit) if from_machine else None,
                         from_machine=from_machine, low_confidence=bool(risk.get('low_confidence')))
@@ -259,6 +265,18 @@ def supplement_authoring(items, snapshot, scenarios, context, registered, *, rev
     if not (text or voice or machines):
         return
     result = analyze(text, voice, machines)
+    # Keep sourced checklist findings even when the grading catalog has no policy for them.
+    # Never use a food-service risk grade for an unmapped vehicle checklist.
+    for unit in result.get("units", []):
+        for risk in unit.get("risks", []):
+            link = risk.get("scenario") or {}
+            law = risk.get("law") or {}
+            if link.get("status") != "unmapped" or risk.get("low_confidence") or not law.get("locator"):
+                continue
+            note = f"{risk['title']} · 참고 법령 후보 {law['law_name']} {law['locator']} · 위험도 기준 연결 전"
+            notes = snapshot.setdefault("unmatched_risks", [])
+            if note not in notes:
+                notes.append(note)
     found, _ = rows(result, scenarios, registered, separate_sources=True)
     regular, pending = split_pending(found, registered)
     by_id = {it['authoring']['analysis']['scenario_id']: it for it in items}
@@ -276,7 +294,9 @@ def supplement_authoring(items, snapshot, scenarios, context, registered, *, rev
         grouped.setdefault(sid, []).append(row)
     for sid, candidates in grouped.items():
         if sid in by_id:
-            reference = next((row['risk_law']['law'] for row in candidates if row['risk_law']['law']['candidate']), None)
+            selected = next((row for row in candidates if row['risk_law']['law']['candidate']), candidates[0])
+            by_id[sid]['authoring']['search_card'] = selected['risk_law']['card']
+            reference = selected['risk_law']['law']
             if reference:
                 by_id[sid]['law_reference'] = reference
             continue
@@ -295,12 +315,23 @@ def supplement_authoring(items, snapshot, scenarios, context, registered, *, rev
                                      if c['scenario_id'] not in grouped]
 
 
+def initial_signal(scenario):
+    """Display-only grade before a control is credited; older snapshots can lack a policy."""
+    try:
+        return evaluate(scenario, set(), answered=True)['signal']
+    except (KeyError, TypeError, ValueError):
+        return 'N'
+
+
 def pending_view(it):
     """화면 표시용 요약. 저장된 확인 대기 항목 전체(기준 조치·추천)는 서버에만 둔다."""
     card = it['risk_law']['card']
     # UX-024: 새 평가표의 확인 대기는 미등록 기기(unregistered)뿐. 예전 평가표에 저장된 대기 항목은 machine_kind 가 없어 registered 로 표시
     kind = (card.get('machine_kind') or 'registered') if card.get('from_machine') else 'input'
-    return dict(scenario_id=it['catalog']['id'], job=it['job'], title=it['title'], type=it['type'],
+    scenario = it['catalog']
+    # Candidate preview uses the same policy and zero selected controls as a newly accepted row.
+    preview = initial_signal(scenario)
+    return dict(preview_signal=preview, scenario_id=scenario['id'], job=it['job'], title=it['title'], type=it['type'],
                 machine=card.get('input_text', ''), card_title=card.get('title', ''), machine_kind=kind,
                 notice=('글·음성 검색 후보 · 실제로 하는 작업인지 확인해 주세요.' if kind == 'input' else
                         UNREGISTERED_NOTICE if kind == 'unregistered' else

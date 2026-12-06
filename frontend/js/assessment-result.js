@@ -43,13 +43,13 @@
     if(it.type)$('<span class="tag">').text(it.type).appendTo(box);
     para(box,'위험요인',it.title);para(box,'원인',it.cause);para(box,'판단 이유',S.riskText?S.riskText.friendly(it.reason,it.catalog&&it.catalog.scenario&&it.catalog.scenario.controls):it.reason);   /* 쉬운 말 */
     if(S.catalogAI)S.catalogAI.readonly(page,it);
-    if(it.law){para(box,'법령',it.law.name);para(box,'요지',it.law.summary);}
-    else {
-      var ref = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law);
-      if(ref && ref.candidate){
-        para(box, '법령 후보', [ref.candidate.law_name, ref.candidate.locator, ref.candidate.article_title].filter(Boolean).join(' '));
-        para(box, '검토 상태', ref.status);
-      }
+    var law = S.catalogAI.lawOf(it);
+    if (law) {
+      para(box, '관련 근거', [law.name, law.locator, law.title].filter(Boolean).join(' '));
+      if (law.status) $('<p class="hint">').text(law.status).appendTo(box);
+      if (!law.status && law.quote) para(box, '요지', law.quote);
+    } else {
+      para(box, '관련 근거', '적용 조문 확인 필요');
     }
     if(it.assessment_mode==='input_based' && !it.curr.length)para(page,'현재 안전조치','입력에서 확인되지 않음');
     else if(it.none)para(page,'현재 조치','현재 조치 없음');else checkedList(page,'현재 안전조치',it.curr);

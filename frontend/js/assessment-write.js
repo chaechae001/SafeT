@@ -42,7 +42,7 @@
       var n=regCount()+added.length+$('#v-equipment .eq-found input[name="ai_machine_nm"]:checked').length;
       $('#eq-summary').text('총 '+n+'개의 기기로 평가표 초안을 생성합니다.');
       $('#v-equipment .eq-empty__title').text(photos.length
-        ? '사진은 초안을 만들 때 분석해요.'
+        ? (window.SAFET_PHOTO_ATTACHMENT_ONLY ? '사진은 현장 자료로 첨부합니다. 기기는 직접 확인해 주세요.' : '사진은 초안을 만들 때 분석해요.')
         : '첨부된 사진이 없어요.');
     }
     function showMachines() {

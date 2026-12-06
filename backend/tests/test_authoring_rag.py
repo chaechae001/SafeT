@@ -23,6 +23,7 @@ PHOTO = {
 @pytest.fixture
 def rag_flow(flow, monkeypatch):
     monkeypatch.setenv('SAFET_ASSESSMENT_MODE',authoring_rag.SOURCE)
+    monkeypatch.delenv('SAFET_RISK_LAW_URL', raising=False)
     with engine.begin() as c: seed(c)
     flow[1]['text']='주방에서 튀김기로 조리를 합니다.'
     def retrieval(*args,**kwargs):
@@ -43,7 +44,7 @@ def test_document_evidence_roundtrip_and_input_grade_survive_save(client,rag_flo
     h,p=rag_flow;doc=create(client,rag_flow);no=doc['eval_no']
     assert doc['assessment_mode']=='input_based'
     item=doc['items'][0]
-    assert item['signal']=='Y' and item['curr']==[] and not item['none']
+    assert item['signal']=='Y' and len(item['curr'])==len(authoring_rag.FOOD['FRY']['controls']) and not any(a['checked'] for a in item['curr']) and not item['none']
     assert item['document_evidence'][0]['source_evidence'][0]['source_id']=='SYNTHETIC-1'
     stored=copy.deepcopy(item['authoring'])
     change=edits(doc);change['items'][0]['plans'][0]['checked']=True
@@ -65,6 +66,67 @@ def test_document_evidence_roundtrip_and_input_grade_survive_save(client,rag_flo
     final=client.get(f'/evals/{no}',headers=h).json()
     assert final['eval_status']=='C' and final['items'][0]['authoring']==stored
     assert client.put(f'/evals/{no}',headers=h,json=edits(final)).status_code==409
+
+
+def test_mixer_requires_owner_selection_before_credit(client, rag_flow, monkeypatch):
+    headers, payload = rag_flow
+    statements = ['가드와 연동장치로 손 접근을 차단합니다.', '청소할 때 완전히 정지합니다.', '옷과 장갑의 말림을 방지합니다.']
+    work = '반죽기 날을 분리해 세척합니다.'
+    payload['text'] = ' '.join([work, *statements])
+
+    def extract(context, retrieval, snapshot, evidence):
+        rows = [dict(scenario_id='MIX', rationale='합성 반죽기 사례',
+                     evidence=[dict(media_id='TEXT', statement=work)],
+                     control_evidence=[dict(control_id=f'MIX-C{i}', state='supported',
+                                            statement=statement, evidence_refs=['TEXT'])
+                                       for i, statement in enumerate(statements, 1)],
+                     assumptions=[], questions=[])
+                for c in retrieval['candidates'] if c['scenario_id'] == 'MIX']
+        return dict(contract_version='assessment-authoring-1', candidates=rows, unmatched_risks=[])
+
+    monkeypatch.setattr(authoring_rag, 'extract', extract)
+    doc = create(client, rag_flow)
+    path = f"/evals/{doc['eval_no']}"
+    idx = next(i for i, item in enumerate(doc['items']) if item['authoring']['row']['scenario_id'] == 'MIX')
+    item = doc['items'][idx]
+    assert len(item['authoring']['row']['current_controls']) == 3
+    assert len(item['curr']) == len(authoring_rag.FOOD['MIX']['controls'])
+    assert not item['none'] and not any(a['checked'] for a in item['curr'])
+    assert item['signal'] == 'R'
+    for flags, signal in [([False, False, False], 'R'), ([True, False, False], 'R'),
+                          ([True, True, True], 'Y'), ([False, False, False], 'R')]:
+        flags = flags + [False] * (len(item['curr']) - len(flags))
+        change = edits(doc)
+        for action, checked in zip(change['items'][idx]['curr'], flags):
+            action['checked'] = checked
+        response = client.put(path, headers=headers, json=change)
+        assert response.status_code == 200, response.text
+        doc = client.get(path, headers=headers).json()
+        assert doc['items'][idx]['signal'] == signal
+        assert [a['checked'] for a in doc['items'][idx]['curr']] == flags
+
+
+def test_fryer_all_controls_roundtrip(client, rag_flow):
+    headers, _ = rag_flow
+    doc = create(client, rag_flow)
+    url = f"/evals/{doc['eval_no']}"
+    index = next(i for i, item in enumerate(doc['items']) if item['authoring']['row']['scenario_id'] == 'FRY')
+    item = doc['items'][index]
+    options = item['authoring']['control_options']
+    assert 'FRY-C7' in options.values()
+    assert not any(action['checked'] for action in item['curr'])
+    assert item['signal'] == 'Y'
+    for include_c7, expected in [(False, 'Y'), (True, 'G')]:
+        body = edits(doc)
+        for action in body['items'][index]['curr']:
+            action['checked'] = include_c7 or options[action['text']] != 'FRY-C7'
+        saved = client.put(url, headers=headers, json=body)
+        assert saved.status_code == 200, saved.text
+        doc = client.get(url, headers=headers).json()
+        reopened = doc['items'][index]
+        assert reopened['signal'] == saved.json()['items'][index]['signal'] == expected
+        assert reopened['curr'] == saved.json()['items'][index]['curr']
+        assert [a['checked'] for a in reopened['curr']] == [a['checked'] for a in body['items'][index]['curr']]
 
 
 def law_hit(sid):
@@ -232,9 +294,9 @@ def test_client_cannot_overwrite_current_or_document_evidence(client,rag_flow):
     for field,value in [('document_evidence',[]),('authoring',{}),('signal','G')]:
         body=edits(doc);body['items'][0][field]=value
         assert client.put(f'/evals/{no}',headers=h,json=body).status_code==422
-    body=edits(doc);body['items'][0]['none']=True
+    body=edits(doc);body['items'][0]['curr'][0]['text']='unsupported'
     denied=client.put(f'/evals/{no}',headers=h,json=body)
-    assert denied.status_code==400 and denied.json()['detail']['code']=='AUTHORING_CURRENT_IMMUTABLE'
+    assert denied.status_code==400 and denied.json()['detail']['code']=='INVALID_ACTION'
     assert client.get(f'/evals/{no}',headers=h).json()==doc
 
 
@@ -421,3 +483,85 @@ def test_zero_detection_cache_refresh_and_failure(client, rag_flow, monkeypatch)
     with engine.connect() as db:
         assert db.execute(text('SELECT COUNT(*) FROM eval_mst WHERE request_key=:key'),
                           {'key': payload['request_key']}).scalar() == 0
+
+
+def test_law_recommendation_manual_reset_and_history(client, rag_flow, monkeypatch):
+    from services import law_editor
+    from pathlib import Path
+    # Exercise upgrade of the local test schema, also used for fresh checkouts.
+    migration = Path(__file__).resolve().parents[1] / 'migrations/law_feedback_logs_v2.sql'
+    with engine.begin() as db:
+        for statement in migration.read_text(encoding='utf8').split(';'):
+            if statement.strip():
+                db.execute(text(statement))
+    headers, _ = rag_flow
+    source = law_result()
+    ids = ['law:02@20260302:art243:p2', 'law:02@20260302:art243:p1']
+    options = [law_editor.view(law_editor.corpus()[i]) for i in ids]
+    source['units'][0]['risks'][0].update(law=options[0], law_candidates=options, law_mapping_version=2)
+    monkeypatch.setenv('SAFET_RISK_LAW_URL', 'http://law.invalid')
+    monkeypatch.setattr(risk_law, 'analyze', lambda *args: source)
+    doc = create(client, rag_flow)
+    no, item = doc['eval_no'], doc['items'][0]['id']
+    path = f'/api/assessments/{no}/items/{item}/law'
+    def edit(body, revision):
+        return client.patch(path, headers=headers, json=dict(body, revision=revision))
+    assert edit({'law_id':'law:02@20260302:art135:p0', 'from_recommendations':True}, doc['revision']).status_code == 422
+    try:
+        for body, label in [({'law_id':ids[1], 'from_recommendations':True}, 'recommendation'), ({'manual_text':'수기 검증 조항'}, 'manual'), ({'manual_text':' '}, 'reset')]:
+            revision = doc['revision']
+            saved = edit(body, revision)
+            assert saved.status_code == 200, saved.text
+            assert edit(body, revision).status_code == 409
+            doc = client.get(f'/evals/{no}', headers=headers).json()
+            it = next(i for i in doc['items'] if i['id'] == item)
+            assert doc['revision'] == revision + 1
+            if label == 'recommendation':
+                assert it['selected_law']['id'] == ids[1]
+                expected = options[1]['locator']
+            elif label == 'manual':
+                assert not it['selected_law'] and it['manual_law'] == body['manual_text']
+                expected = body['manual_text']
+            else:
+                assert not it['selected_law'] and not it['manual_law']
+                expected = options[0]['locator']
+            pdf = client.get(f'/evals/{no}/report', headers=headers)
+            assert pdf.status_code == 200, pdf.text[:120] if pdf.status_code != 200 else ''
+            content = ''.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
+            assert ''.join(expected.split()) in ''.join(content.split())
+        with engine.connect() as db:
+            logs = db.execute(text('SELECT original_law_id, selected_law_id, edit_kind, candidate_ids '
+                                   'FROM law_feedback_logs WHERE eval_no=:n AND item_id=:i ORDER BY revision'),
+                              {'n':no, 'i':item}).all()
+        import json
+        assert [(r[0], r[1], r[2], json.loads(r[3])) for r in logs] == [
+            (ids[0], ids[1], 'recommendation', ids), (ids[0], None, 'manual', ids), (ids[0], None, 'reset', ids)]
+        # Existing clients can select another valid corpus paragraph by ID.
+        external = 'law:02@20260302:art135:p0'
+        assert edit({'law_id': external}, doc['revision']).status_code == 200
+        with engine.connect() as db:
+            kind = db.execute(text('SELECT edit_kind FROM law_feedback_logs WHERE eval_no=:n '
+                                   'AND item_id=:i ORDER BY revision DESC LIMIT 1'), {'n':no, 'i':item}).scalar()
+            assert kind == 'catalog_selection'
+    finally:
+        with engine.begin() as db:
+            db.execute(text('DELETE FROM law_feedback_logs WHERE eval_no=:n'), {'n':no})
+
+def test_mismatched_mapping_keeps_draft_usable(client, rag_flow, monkeypatch, tmp_path):
+    from services import law_editor
+    headers, _ = rag_flow
+    source = law_result()
+    monkeypatch.setenv('SAFET_RISK_LAW_URL', 'http://law.invalid')
+    monkeypatch.setattr(risk_law, 'analyze', lambda *args: source)
+    doc = create(client, rag_flow)
+    path = f"/evals/{doc['eval_no']}"
+    broken = tmp_path / 'mapping.json'
+    broken.write_text('{"version":1}', encoding='utf8')
+    monkeypatch.setenv('SAFET_LAW_MAPPING_V2', str(broken))
+    detail = client.get(path, headers=headers)
+    assert detail.status_code == 200
+    found = [i for i in detail.json()['items'] if (i.get('authoring') or {}).get('search_card')]
+    assert found
+    assert all(law_editor.choices(i) == [] for i in found)
+    saved = client.put(path, headers=headers, json=edits(detail.json()))
+    assert saved.status_code == 200, saved.text
