@@ -41,10 +41,9 @@ def food_result(scenario_id, credited):
 
 
 def regrade(row):
-    """저장할 행(복사본)의 등급·근거 문장을 1.2 결과로 바꾼다."""
-    result = food_result(row['scenario_id'], {e['control_id'] for e in row['current_controls']})
-    old = '‘' + row['grade'] + '’입니다.'
-    row['rationale'] = row['rationale'].replace(old, '‘' + result['grade'] + '’입니다(' + result['policy_version'] + ').')
+    """새 행의 신호등은 점주가 확인한 조치 0개를 기준으로 시작한다."""
+    result = food_result(row['scenario_id'], set())
+    row['rationale'] = '현재 조치를 선택해 저장하기 전의 위험도입니다. ' + result['reason']
     row.update(grade=result['grade'], control_band=result['control_band'], severity=result['severity'],
                policy_version=result['policy_version'])
     return row
@@ -261,16 +260,11 @@ def generate(scenarios, context, *, allow_empty=False):
         row = regrade(copy.deepcopy(row))
         scenario = byid[row['scenario_id']]
         supported = {e['control_id'] for e in row['current_controls']}
-        current = [c['current_text'] for c in scenario['controls'] if c['id'] in supported]
         controls = FOOD[row['scenario_id']]['controls']
         choices = sorted(controls, key=lambda c: (c['id'] not in supported, not c['critical']))[:3]
-        # Keep original evidence intact when it cannot fit in three editable choices.
-        options = {}
-        if supported <= {c['id'] for c in choices}:
-            options = {c['current_text']: c['id'] for c in choices}
-            current = list(options)
+        options = {c['current_text']: c['id'] for c in choices}
         items.append(dict(job=scenario['task'][:100], title=scenario['title'][:200], type=scenario['event'][:50],
-            cause=row['risk'][:500], signal=SIGNALS[row['grade']], reason=row['rationale'][:500], curr=current,
+            cause=row['risk'][:500], signal=SIGNALS[row['grade']], reason=row['rationale'][:500], curr=list(options),
             plans=[c['text'] for c in row['improvement_candidates']],
             authoring=dict(**stamp, control_options=options, row=row, analysis=reports[row['scenario_id']])))
     return SOURCE, items, stamp
@@ -282,14 +276,6 @@ def initialize(db, item_id, snapshot, law_reference=None):
         state['risk_law'] = {'law': law_reference}
     db.execute(text('UPDATE eval_dtl SET catalog_state=:s WHERE eval_dtl_no=:n'),
         {'s':json.dumps(state, ensure_ascii=False), 'n':item_id})
-    options = snapshot.get('control_options')
-    if options:
-        supported = {e['control_id'] for e in snapshot['row']['current_controls']}
-        for label, cid in options.items():
-            if cid in supported:
-                db.execute(text("UPDATE eval_action SET check_yn='Y' WHERE eval_dtl_no=:n AND action_type='C' AND action_text=:label"), {'n':item_id,'label':label})
-        return
-    db.execute(text("UPDATE eval_action SET check_yn='Y' WHERE eval_dtl_no=:n AND action_type='C'"), {'n':item_id})
 
 
 def enrich(item, state):

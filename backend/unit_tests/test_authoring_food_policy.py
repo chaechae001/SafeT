@@ -19,8 +19,11 @@ def row(sid='FRY', supported=()):
 
 def test_regrade_uses_food_matrix_and_rewrites_reason():
     r = authoring_rag.regrade(row())
-    assert (r['grade'], r['policy_version']) == ('중', 'FOOD-3LEVEL-1.2') and '‘중’입니다(FOOD-3LEVEL-1.2)' in r['rationale']
+    assert (r['grade'], r['policy_version']) == ('중', 'FOOD-3LEVEL-1.2') and '반영한 기준 조치: 없음' in r['rationale']
     assert authoring_rag.regrade(row(supported=CRIT))['grade'] == '중'
+    mixer = row('MIX', [c['id'] for c in authoring_rag.FOOD['MIX']['controls']])
+    assert authoring_rag.regrade(mixer)['grade'] == '상'
+    assert mixer['current_controls']  # 원래 입력 근거는 후보 정렬과 검토용으로 보존한다.
     assert authoring_rag.regrade(row('FIRE'))['grade'] == '상'
 
 

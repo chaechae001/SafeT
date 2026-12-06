@@ -68,6 +68,42 @@ def test_document_evidence_roundtrip_and_input_grade_survive_save(client,rag_flo
     assert client.put(f'/evals/{no}',headers=h,json=edits(final)).status_code==409
 
 
+def test_mixer_requires_owner_selection_before_credit(client, rag_flow, monkeypatch):
+    headers, payload = rag_flow
+    statements = ['가드와 연동장치로 손 접근을 차단합니다.', '청소할 때 완전히 정지합니다.', '옷과 장갑의 말림을 방지합니다.']
+    work = '반죽기 날을 분리해 세척합니다.'
+    payload['text'] = ' '.join([work, *statements])
+
+    def extract(context, retrieval, snapshot, evidence):
+        rows = [dict(scenario_id='MIX', rationale='합성 반죽기 사례',
+                     evidence=[dict(media_id='TEXT', statement=work)],
+                     control_evidence=[dict(control_id=f'MIX-C{i}', state='supported',
+                                            statement=statement, evidence_refs=['TEXT'])
+                                       for i, statement in enumerate(statements, 1)],
+                     assumptions=[], questions=[])
+                for c in retrieval['candidates'] if c['scenario_id'] == 'MIX']
+        return dict(contract_version='assessment-authoring-1', candidates=rows, unmatched_risks=[])
+
+    monkeypatch.setattr(authoring_rag, 'extract', extract)
+    doc = create(client, rag_flow)
+    path = f"/evals/{doc['eval_no']}"
+    idx = next(i for i, item in enumerate(doc['items']) if item['authoring']['row']['scenario_id'] == 'MIX')
+    item = doc['items'][idx]
+    assert len(item['authoring']['row']['current_controls']) == len(item['curr']) == 3
+    assert not item['none'] and not any(a['checked'] for a in item['curr'])
+    assert item['signal'] == 'R'
+    for flags, signal in [([False, False, False], 'R'), ([True, False, False], 'R'),
+                          ([True, True, True], 'Y'), ([False, False, False], 'R')]:
+        change = edits(doc)
+        for action, checked in zip(change['items'][idx]['curr'], flags):
+            action['checked'] = checked
+        response = client.put(path, headers=headers, json=change)
+        assert response.status_code == 200, response.text
+        doc = client.get(path, headers=headers).json()
+        assert doc['items'][idx]['signal'] == signal
+        assert [a['checked'] for a in doc['items'][idx]['curr']] == flags
+
+
 def law_hit(sid):
     return dict(card_id='TEST-'+sid, title='합성 위험 '+sid, risk_type='화상',
                 scenario={'scenario_id': sid, 'status': 'confirmed'},
