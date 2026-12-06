@@ -41,7 +41,7 @@ py -3.11 analysis/evaluate_v2.py contracts/eval_gold_v2.json --v1 http://127.0.0
 python -m ai.build_card_law_mapping --source-only --as-of 2026-11-26 --threshold 0 --model exaone3.5:7.8b --endpoint http://127.0.0.1:18135/v1/chat/completions --cache .local/law-cache
 ```
 
-웹 백엔드와 v2 검색 서버 양쪽에 SAFET_LAW_MAPPING_V2를 추천표 절대 경로로 지정한다. 웹의 SAFET_RISK_LAW_URL은 v2 검색 서버를 가리켜야 한다. 검색 API의 rule.law_mapping_version=2를 확인한다. 기존 평가표의 기록은 사용자가 변경할 때까지 보존한다.
+웹 백엔드와 v2 검색 서버 양쪽에 SAFET_LAW_MAPPING_V2를 추천표 절대 경로로 지정한다. 웹의 SAFET_RISK_LAW_URL은 v2 검색 서버를 가리켜야 한다. 검색 API의 rule.law_mapping_version=2를 확인한다. 두 환경에서 파일 경로가 다른 경우에도 추천표 SHA-256은 같아야 한다. 웹에서 검색 카드가 있는 작성 중 평가표를 열고 같은 시각의 웹 로그에 `법령 추천표를 사용할 수 없습니다`가 있는지 확인한다. 경고가 있으면 두 서버의 추천표와 원본 파일(줄바꿈 포함)을 검증한 뒤 같은 평가표를 다시 연다. 웹 `/health`는 프로세스 상태만 보여 준다. 기존 평가표의 기록은 사용자가 변경할 때까지 보존한다.
 
 ## 발표 지표 재현
 

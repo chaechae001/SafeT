@@ -43,12 +43,13 @@
     if(it.type)$('<span class="tag">').text(it.type).appendTo(box);
     para(box,'위험요인',it.title);para(box,'원인',it.cause);para(box,'판단 이유',S.riskText?S.riskText.friendly(it.reason,it.catalog&&it.catalog.scenario&&it.catalog.scenario.controls):it.reason);   /* 쉬운 말 */
     if(S.catalogAI)S.catalogAI.readonly(page,it);
-    var lawRef=it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law);
-    if(it.manual_law){para(box,it.selected_law ? '관련 근거 · 작성자가 선택한 법령' : '관련 근거 · 작성자 직접 입력',it.manual_law);}
-    else if(it.law && !(lawRef && lawRef.mapping_version === 2)){para(box,'법령',it.law.name);para(box,'요지',it.law.summary);}
-    else if(lawRef && lawRef.candidate){
-      var applied = lawRef.candidate;
-      para(box, '관련 근거 · 기본 법령', [applied.law_name, applied.locator, applied.article_title].filter(Boolean).join(' '));
+    var law = S.catalogAI.lawOf(it);
+    if (law) {
+      para(box, '관련 근거', [law.name, law.locator, law.title].filter(Boolean).join(' '));
+      if (law.status) $('<p class="hint">').text(law.status).appendTo(box);
+      if (!law.status && law.quote) para(box, '요지', law.quote);
+    } else {
+      para(box, '관련 근거', '적용 조문 확인 필요');
     }
     if(it.assessment_mode==='input_based' && !it.curr.length)para(page,'현재 안전조치','입력에서 확인되지 않음');
     else if(it.none)para(page,'현재 조치','현재 조치 없음');else checkedList(page,'현재 안전조치',it.curr);

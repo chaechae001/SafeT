@@ -60,6 +60,17 @@
       if(!answers.length){S.toast('답변을 입력해 주세요.');return;}submit(answers);
     }).appendTo(parent);
   }
-  S.catalogAI={summary:summary,detail:function(it){var box=$('#ai-evidence').empty();evidence(box,it);box.prop('hidden',!box.children().length);},
+  function lawOf(it) {
+    var selected = it.selected_law;
+    if (selected && it.manual_law) return {name:selected.law_name, locator:selected.locator, title:selected.article_title,
+      quote:selected.quote, from:selected.effective_from, status:'작성자가 선택한 법령'};
+    if ((it.manual_law || '').trim()) return {name:it.manual_law.trim(), status:'작성자 직접 입력', manual:true};
+    var c = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law);
+    if ((!c || c.mapping_version !== 2) && it.law && it.law.name) return { name: it.law.name, locator: '', title: '', quote: it.law.summary || '', status: '' };
+    if (c && c.candidate && c.candidate.law_name) return { name: c.candidate.law_name, locator: c.candidate.locator, title: c.candidate.article_title,
+      quote: c.candidate.quote, from: c.candidate.effective_from, status: c.status || '자동 검색 후보 · 적용 여부는 작성자가 확인' };
+    return null;
+  }
+  S.catalogAI={lawOf:lawOf,summary:summary,detail:function(it){var box=$('#ai-evidence').empty();evidence(box,it);box.prop('hidden',!box.children().length);},
     readonly:evidence,clear:function(){drafts={};},snapshot:function(){return drafts;},restore:function(x){drafts=x || {};},hasDraft:function(){return Object.keys(drafts).some(function(k){return !!drafts[k];});}};
 })(jQuery,window.SafeT);

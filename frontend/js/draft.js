@@ -369,24 +369,12 @@
     $('#law-custom').trigger('focus');
   }).on('click','#law-close',function(){ document.getElementById('law-editor').close(); })
     .on('click','#law-apply',function(){saveLaw({manual_text:$('#law-custom').val().trim()});});
-  function lawOf(it) {
-    var selected = it.selected_law;
-    if (selected && it.manual_law) return {name:selected.law_name, locator:selected.locator, title:selected.article_title,
-      quote:selected.quote, from:selected.effective_from, status:'작성자가 선택한 법령'};
-    if ((it.manual_law || '').trim()) return {name:it.manual_law.trim(), status:'작성자 직접 입력', manual:true};
-    var c = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law);
-    if (c && c.candidate) return { name: c.candidate.law_name, locator: c.candidate.locator, title: c.candidate.article_title,
-      quote: c.candidate.quote, from: c.candidate.effective_from, status: c.status || '자동 검색 후보 · 적용 여부는 작성자가 확인' };
-    if (c && c.mapping_version === 2) return null;
-    if (it.law && it.law.name) return { name: it.law.name, locator: '', title: '', quote: it.law.summary || '', status: '' };
-    return null;
-  }
   function lawUrl(l) {
     var art = (l.locator || '').match(/^제\d+조(의\d+)?/);
     return 'https://www.law.go.kr/법령/' + encodeURIComponent((l.name || '').replace(/\s+/g, '')) + (art ? '/' + encodeURIComponent(art[0]) : '');
   }
   function renderLaw(it) {
-    var l = lawOf(it);
+    var l = SafeT.catalogAI.lawOf(it);
     // 버튼에는 조문·제목(짧게 알아보기 쉬운 정보), 법령 이름은 창에서
     $('#d-law-open-name').text(l ? ([l.locator, l.title].filter(Boolean).join(' ') || l.name) : '적용 조문 확인 필요');
     $('#d-law-open').attr('aria-label', l ? '관련 근거: ' + l.name + ' ' + (l.locator || '') + ' 보기' : '관련 근거 없음');
@@ -394,7 +382,7 @@
   }
   function openLaw() {
     var it = cur(); if (!it) return;
-    var l = lawOf(it), $b = $('#law-modal-body').empty();
+    var l = SafeT.catalogAI.lawOf(it), $b = $('#law-modal-body').empty();
     if (!l) {
       var ref = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law) || {};
       $('<p>').text(ref.clarification || '현재 입력으로 직접 적용할 조항을 확인하기 어렵습니다.').appendTo($b);
