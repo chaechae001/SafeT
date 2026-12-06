@@ -23,6 +23,7 @@ PHOTO = {
 @pytest.fixture
 def rag_flow(flow, monkeypatch):
     monkeypatch.setenv('SAFET_ASSESSMENT_MODE',authoring_rag.SOURCE)
+    monkeypatch.delenv('SAFET_RISK_LAW_URL', raising=False)
     with engine.begin() as c: seed(c)
     flow[1]['text']='주방에서 튀김기로 조리를 합니다.'
     def retrieval(*args,**kwargs):

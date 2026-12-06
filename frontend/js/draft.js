@@ -330,31 +330,6 @@
 
   /** 위험요인·법령 검색 모듈 연결 행(catalog_rls_v1). 생성 시(체크 0개)와 저장할 때마다 서버가 FOOD-3LEVEL-1.2로 계산한다. */
   function isRls(it) { return !!(it.catalog && it.catalog.risk_law); }
-  function renderRls(it) {
-    var $box = $('#d-rls').empty();
-    $('#d-rls-box').prop('hidden', !isRls(it));
-    if (!isRls(it)) return;
-    var ref = it.catalog.risk_law, card = ref.card || {}, law = ref.law || {};
-    $('<p>').text(ref.notice || 'AI 검색 결과 · 작성자 확인 후 사용').appendTo($box);
-    $.each(ref.warnings || [], function (_, w) { $('<p class="hint">').text('주의: ' + w).appendTo($box); });
-    // 등록 기기는 사업장 정기 작업의 기기라 '실제 작업 확인 필요' 문구를 뺌(출처만 표시)
-    var unreg = card.machine_kind === 'unregistered';
-    $('<p>').append($('<b>').text(card.from_machine ? (unreg ? '추가 기기 ' : '등록 기기 ') : '입력 문장 '),
-      document.createTextNode(card.from_machine ? (card.input_text || '') + (unreg ? ' (이번 평가에 추가한 기기 · 담당자가 실제 작업으로 확인해 추가)' : ' (사업장 등록 기기)') : '“' + (card.input_text || '') + '”')).appendTo($box);
-    $('<p>').append($('<b>').text('찾은 위험 카드 '), document.createTextNode((card.title || '') + ' (' + (card.card_id || '') + ')')).appendTo($box);
-    $('<p>').append($('<b>').text('위험도 기준 '), document.createTextNode(it.catalog.scenario.title + ' · ' + ((ref.scenario_link || {}).message || ''))).appendTo($box);
-    var $law = $('<p>').append($('<b>').text('관련 법령 후보 ')).appendTo($box);
-    if (law.candidate) {
-      $law.append(document.createTextNode(law.candidate.law_name + ' ' + (law.candidate.locator || '') + ' ' + (law.candidate.article_title || '')));
-      $('<br>').appendTo($law);
-    }
-    $('<span class="muted">').text((law.candidate ? '' : (law.basis || '후보 없음') + ' · ') + (law.status || '')).appendTo($law);
-    if ((ref.other_cards || []).length)
-      $('<p>').append($('<b>').text('같은 기준으로 합친 카드 '), document.createTextNode($.map(ref.other_cards, function (c) { return c.title; }).join(', '))).appendTo($box);
-    if ((ref.unmatched || []).length)
-      $('<p class="muted">').text('평가표 행으로 만들지 못한 후보 ' + ref.unmatched.length + '개: ' + $.map(ref.unmatched, function (c) { return c.title + '(' + c.reason + ')'; }).join(', ')).appendTo($box);
-  }
-
   /** 관련 근거(법적 기준). 위험요인·법령 검색 후보(risk_law.law.candidate) 또는 저장된 법령(it.law) */
   function saveLaw(body) {
     var dialog = document.getElementById('law-editor');
@@ -614,14 +589,6 @@
     $('#d-law-box').prop('hidden', true);   // '관련 근거' 버튼·창으로 대체
     $('#d-judge-box').prop('hidden', !isN);
     if(it.catalog)$('#d-judge-box p').text('하고 있는 조치를 고르거나 ‘현재 조치 없음’을 체크한 뒤 저장해 주세요.');   // 짧게
-    renderRls(it);
-    var card = (it.authoring && it.authoring.search_card) || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.card);
-    var source = card && card.document_source;
-    var section = $('#search-card-source').prop('hidden', !(source && source.doc));
-    if (source && source.doc) {
-      section.find('.source-passage').text(card.passage || card.title);
-      section.find('.source-location').text([source.publisher, source.doc, source.page && ('카드 기재 '+source.page+'쪽'), card.card_id].filter(Boolean).join(' · '));
-    }
     renderLaw(it);
 
     if(SafeT.catalogAI)SafeT.catalogAI.detail(it);
