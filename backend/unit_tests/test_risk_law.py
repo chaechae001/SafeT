@@ -435,13 +435,16 @@ def test_initial_signal_uses_policy_without_changing_saved_controls():
     assert risk_law.initial_signal({}) == 'N'
     assert risk_law.initial_signal(dict(FRY, policy_version='unknown')) == 'N'
 
-def test_equipment_fryer_law_uses_report_without_changing_machine_identity(monkeypatch):
+@pytest.mark.parametrize(("tokenizer", "first_fryer_card"), [("kiwi", "FOOD-04-C1"), ("regex", "OPS-19-C1")])
+def test_equipment_fryer_law_uses_report_without_changing_machine_identity(monkeypatch, tokenizer, first_fryer_card):
     from ai.risk_law_search.engine import Engine
     from ai.risk_law_search.scenario_map import ScenarioLinker
     from services import law_editor
 
     monkeypatch.setenv("SAFET_LAW_MAPPING_V2", str(ROOT / "contracts/cards_law_mapping_v2.json"))
-    engine = Engine(ROOT / "docs/chroma", mode="keyword", tokenizer="regex",
+    if tokenizer == "kiwi":
+        pytest.importorskip("kiwipiepy")
+    engine = Engine(ROOT / "docs/chroma", mode="keyword", tokenizer=tokenizer,
                     as_of="2026-11-26", log=lambda _: None)
     engine.scenarios = ScenarioLinker()
     for text, voice, expected in (
@@ -454,7 +457,8 @@ def test_equipment_fryer_law_uses_report_without_changing_machine_identity(monke
     ):
         result = engine.analyze(text, voice, machines=["튀김기"])
         machine = next(u for u in result["units"] if u["source"] == "MACHINE")
-        hit = next(r for r in machine["risks"] if r["card_id"] == "OPS-19-C1")
+        hit = next(r for r in machine["risks"] if r["scenario"]["scenario_id"] == "FRY")
+        assert hit["card_id"] == first_fryer_card
         assert [l["locator"] for l in hit["law_candidates"]] == expected
         row = risk_law.rows({"units":[dict(machine, risks=[hit])]}, CAT)[0][0]
         card = row["risk_law"]["card"]

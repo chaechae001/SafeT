@@ -43,7 +43,8 @@ def reviewed_paragraphs(card):
         # Article 133 explicitly excludes elevators. Article 135 addresses overload.
         yield "dumbwaiter_overload", "art135:p0"
 
-    if "튀김기" in title and "폭발" in title and "기름" in narrative:
+    if (("튀김기" in title and "폭발" in title and "기름" in narrative)
+            or "식용유에 착화되어 화재 발생" in title):
         yield "fryer_oil_fire", "art243:p2"
     if "반죽기" in title and "끼임" in title:
         yield "dough_mixer_in_motion", "art87:p8"
@@ -100,7 +101,7 @@ def apply_reviewed_duties(bundle, cards, units):
                 if candidate["id"] not in ids and (not required or any(t in narrative for t in required)):
                     alternatives.append(candidate)
             row.update(status="MATCH", candidates=(direct + alternatives)[:3])
-    bundle["reviewed_duty_version"] = 5
+    bundle["reviewed_duty_version"] = 6
     return bundle
 
 # Mixed cards also cover ordinary splashes, cleaning and idle equipment.

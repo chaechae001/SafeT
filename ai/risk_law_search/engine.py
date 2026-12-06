@@ -722,11 +722,12 @@ class Engine:
                 if self.precomputed is not None:
                     candidates = []
                     law_input = u["text"]
+                    mapped = self.precomputed[c["id"]]["candidates"]
                     if (fryer_report and u["source"] == "MACHINE" and "튀김기" in u["text"]
-                            and c["id"] == "OPS-19-C1" and not low):
+                            and not low and any(entry.get("rule") == "fryer_oil_fire" for entry in mapped)):
                         law_input = fryer_report
                         risks[-1]["law_input_text"] = law_input
-                    entries = applicable_candidates(self.precomputed[c["id"]]["candidates"], law_input)
+                    entries = applicable_candidates(mapped, law_input)
                     for entry in ([] if low else entries[:3]):
                         law = self.law_view(entry["id"], entry["score"])
                         if not self.vehicle_scope_mismatch(law["article_title"], u["text"]):
