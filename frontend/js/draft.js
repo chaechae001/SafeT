@@ -171,12 +171,18 @@
     return $('<span class="signal" role="img"><i></i><i></i><i></i></span>').attr({ 'data-signal': sig, 'aria-label': '위험도 ' + GRADE_NAME[sig], title: '위험도 ' + GRADE_NAME[sig] });
   }
   SafeT.lightEl = lightEl;
-  function listSignal(grade, initial) {
+  function hazardLight(grade, beforeReview) {
     var light = lightEl(grade);
-    if (!initial || !grade || grade === 'N') return light;
-    var label = '초기 위험도 ' + GRADE_NAME[grade] + ' · 현재 조치 확인 전';
-    light.attr({'aria-label': label, title: label});
-    return $('<span class="signal-note">').append(light, $('<span class="signal-note__text">').text('초기'));
+    if (beforeReview && GRADE_NAME[grade] && grade !== 'N') {
+      var description = '조치 확인 전 위험도 ' + GRADE_NAME[grade];
+      light.attr({'aria-label': description, title: description});
+    }
+    return light;
+  }
+
+  function itemLight(it) {
+    var grade = it.signal === 'N' ? it.preview_signal : it.signal;
+    return hazardLight(grade, it.signal === 'N' || (!it.none && !checkedCount(it.curr) && !it.controls_reviewed));
   }
 
   var dirty = false;
@@ -236,7 +242,7 @@
       var cstate = temp ? 'temp' : need ? 'need' : 'done';
       var $a = $('<a class="card risk-card" href="#v-risk">').attr('data-index', i).toggleClass('card--need', need);
       var badge = fromMachine(it) ? machineBadge(machineKind(it)) : null;
-      renderCardBody($a, no(i) + ' ' + it.job, badge, listSignal(it.signal === 'N' ? it.preview_signal : it.signal, it.signal === 'N' || (!it.none && !checkedCount(it.curr) && !it.controls_reviewed)), it.factor, it.type);
+      renderCardBody($a, no(i) + ' ' + it.job, badge, itemLight(it), it.factor, it.type);
       var $st = $('<span class="risk-card__state">').appendTo($a);
       // 무엇이 남았는지 구체적으로 → 할 일은 아웃라인 버튼 모양, 완료·임시저장은 회색 배지
       var NEED = { current: '현재 조치 선택', signal: '저장해서 위험도 확인', plan: '개선대책 선택', owner: '담당자·예정일 지정' };
@@ -263,7 +269,7 @@
       var $a = $('<a class="card risk-card card--need card--pending" href="#v-risk" data-card="need" data-state="need">')
         .attr({ 'data-pending': c.scenario_id, 'aria-description': '확인 대기 후보입니다. 누르면 평가표에 추가됩니다.' });
       var preview = c.preview_signal || 'N';
-      var signal = listSignal(preview, true);
+      var signal = hazardLight(preview, true);
       renderCardBody($a, label, machineBadge(c.machine_kind), signal, c.title, c.type);
       $('<span class="risk-card__state">').append($('<span class="tag tag--todo">').text('현재 조치 선택'),
         $('<span class="risk-card__summary">').text('현재 조치 미확인 · 대책 0개')).appendTo($a);
@@ -407,7 +413,7 @@
   function renderLaw(it) {
     var l = lawOf(it);
     // 버튼에는 조문·제목(짧게 알아보기 쉬운 정보), 법령 이름은 창에서
-    $('#d-law-open-name').text(l ? ([l.locator, l.title].filter(Boolean).join(' ') || l.name) : '찾지 못함');
+    $('#d-law-open-name').text(l ? ([l.locator, l.title].filter(Boolean).join(' ') || l.name) : '적용 조문 확인 필요');
     $('#d-law-open').attr('aria-label', l ? '관련 근거: ' + l.name + ' ' + (l.locator || '') + ' 보기' : '관련 근거 없음');
     $('#d-law-open').toggleClass('is-empty', !l);
   }
@@ -443,12 +449,12 @@
     $.each(arr, function (_, a) {
       var dup = kind === 'plan' && a.ai && !a.checked && inUse[baseText(a.text)];
       if (a.ai && !a.checked && !dup && shown >= 3) return;
-      if (a.ai && !dup) shown += 1;
+      if (a.ai && !a.checked && !dup) shown += 1;
       var id = 'chk-' + a.id;
       var $row = a.ai ? $('<label class="check">') : $('<div class="check">');
       var $in = $('<input type="checkbox">').attr({ id: id, 'data-kind': kind, 'data-id': a.id }).prop('checked', a.checked);
       var $txt = a.ai ? $('<span class="check__text">') : $('<label class="check__text">').attr('for', id);
-      $txt.text((a.ai ? a.text.replace(/\s*—\s*미실시·미흡 부분 개선$/, '') : a.text) + ' ');   // 반복 꼬리말은 화면에서만 숨김(저장 값은 그대로)
+      $txt.text((a.ai ? baseText(a.text) : a.text) + ' ');   // 반복 꼬리말은 화면에서만 숨김(저장 값은 그대로)
       if (!a.ai) $txt.append($('<span class="src src--manual">').text('직접 추가'));
       $row.append($in, $txt);
       if (!a.ai) {
@@ -471,7 +477,7 @@
 
   /** 현재 안전조치로 이미 고른 조치는 개선대책 목록에서 회색 비활성 + '현재 조치 중' 배지.
       (이미 대책으로 체크돼 있던 것은 체크를 풀 수 있게 누를 수 있는 상태로 두고 배지만 표시) */
-  function baseText(t) { return String(t || '').replace(/\s*—\s*미실시·미흡 부분 개선$/, '').trim(); }
+  function baseText(t) { return String(t || '').replace(/\s*—\s*(?:미실시·미흡 부분 개선|미확인 항목의 개선 후보)$/, '').trim(); }
   function markPlansInUse(it) {
     var inUse = {};
     $.each(it.curr || [], function (_, a) { if (a.checked) inUse[baseText(a.text)] = true; });
@@ -591,7 +597,7 @@
     $('#d-job').text(it.job);
     $('#d-signal, #d-signal-label').attr('data-signal', it.signal);
     $('#d-signal-text').text(SIGNAL_TEXT[it.signal]);
-    $('#d-risk-chip').replaceWith(lightEl(it.signal).attr('id', 'd-risk-chip').addClass('signal--lg'));   // 글자 없는 신호등
+    $('#d-risk-chip').replaceWith(itemLight(it).attr('id', 'd-risk-chip').addClass('signal--lg'));   // 글자 없는 신호등
     $('#d-type').text(it.type);
     $('#d-title').text(it.title);
     $('#d-desc').text(it.desc).prop('hidden', need || !it.desc);
@@ -1246,8 +1252,8 @@
         if (kind === 'plan' && on && applyDefaultOwner(it)) renderOwner(it);   // 기본값 알림은 뺌(화면의 담당자 칸에 바로 보임)
       }
       markDirty();
-      if(it.catalog){
-        if(kind==='curr' || kind==='none'){it.controls_reviewed = it.none || checkedCount(it.curr) > 0;}
+      if(it.catalog || it.assessment_mode === 'input_based'){
+        if(it.catalog && (kind==='curr' || kind==='none')){it.controls_reviewed = it.none || checkedCount(it.curr) > 0;}
         it.judged=false;renderProjection(it);   // '저장하면 다시 계산' 카드
         $('#d-signal-text').text(SIGNAL_TEXT[it.signal]+' · 마지막 저장 기준(체크 변경 저장 전)');
         if(kind!=='plan')$('#d-reason').text('현재 조치 변경 · 저장 후 재계산 필요');
