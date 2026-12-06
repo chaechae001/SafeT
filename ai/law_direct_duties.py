@@ -6,9 +6,27 @@ A model score is unavailable for a rule-sourced recommendation.
 import re
 
 
+def object_fall_context(text):
+    """Identify an exposed object and a mechanism that can dislodge it in one work unit."""
+    if not re.search(r"상자|박스|용기|대야|그릇|냄비|식판|쟁반|프라이팬|후라이팬|팬(?:이|을|\s)", text):
+        return False
+    if re.search(r"(?:흔들리|떨어지|움직이|밀리)지\s*않|(?:낙하|떨어질)\s*위험(?:이|은)?\s*없", text):
+        return False
+    if re.search(r"(?:상자|박스|용기)(?:를|을)?\s*(?:딛|밟)|(?:올라서|올라섰|발판으로)", text):
+        return False
+    stacked = re.search(r"쌓|겹쳐|포개", text) and re.search(r"흔들|움직|기울|쏠리|무너|빠지", text)
+    edge = re.search(r"가장자리|모서리|끝에", text) and re.search(r"걸쳐|걸치|떨어|기울|미끄러", text)
+    overhead = (re.search(r"선반|찬장", text) and re.search(r"머리\s*위|어깨\s*(?:위|높이)|높은", text)
+                and re.search(r"꺼내|꺼낼|내리|내릴", text) and re.search(r"보이지\s*않|안\s*보|흔들|떨어", text))
+    dropped = re.search(r"(?:손잡이|물건|상자|박스|용기|대야|그릇|냄비|팬).{0,12}(?:빠져|빠지면서|놓쳐|미끄러져).{0,12}떨어", text)
+    return bool(stacked or edge or overhead or dropped)
+
+
 def reviewed_paragraphs(card):
     narrative = card["title"] + " " + card["text"]
     title = card["title"]
+    if card.get("id") == "KITCHEN-FALLING-OBJECT":
+        yield "falling_work_object", "art14:p2"
     if (re.search(r"바닥|물기|미끄러", title) and "바닥" in narrative and ("미끄" in narrative or "넘어" in narrative)
             and re.search(r"물기|기름기|젖은|고인 물|고여있는 물|물이 고", narrative)):
         yield "wet_workplace_floor", "art3:p1"
@@ -56,6 +74,10 @@ def apply_reviewed_duties(bundle, cards, units):
         if row is None:
             continue
         original = row["candidates"]
+        if card["id"] == "FOOD-11-H3":
+            # This card describes a storage shelf. Article 87(6) concerns a turning lathe.
+            original = [c for c in original if c["id"] != "law:02@20260302:art87:p6"]
+            row.update(candidates=original, status="MATCH" if original else "NO_LAW")
         direct = []
         for rule, paragraph in reviewed_paragraphs(card):
             # A new edition must be reviewed before the old mapping is transferred.
@@ -78,7 +100,7 @@ def apply_reviewed_duties(bundle, cards, units):
                 if candidate["id"] not in ids and (not required or any(t in narrative for t in required)):
                     alternatives.append(candidate)
             row.update(status="MATCH", candidates=(direct + alternatives)[:3])
-    bundle["reviewed_duty_version"] = 4
+    bundle["reviewed_duty_version"] = 5
     return bundle
 
 # Mixed cards also cover ordinary splashes, cleaning and idle equipment.
@@ -98,6 +120,8 @@ def applicable_candidates(candidates, input_text):
     """Require the working conditions recorded for each conditional recommendation."""
     # Negated reported hazards must not inherit the positive example's citation.
     denied = set()
+    if not object_fall_context(input_text):
+        denied.add("falling_work_object")
     if re.search(r"(?:불.{0,5}붙은|화재가? 발생한) 적이? 없|발화하지 않", input_text):
         denied.add("fryer_oil_fire")
     if re.search(r"손.{0,5}(?:넣지 않|안 넣)|가동하지 않", input_text):

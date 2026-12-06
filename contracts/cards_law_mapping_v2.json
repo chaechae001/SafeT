@@ -2,7 +2,7 @@
   "source_only": true,
   "version": 2,
   "as_of": "2026-11-26",
-  "supplement_hash": "77379b085a57cc3c69c83c0480b8aac59f76ba96984a9b5acd45004f37f3f6cd",
+  "supplement_hash": "47893d9a9d8355285c0894dfb26df5f745564cd3a37e46e6aaff1774fe5439c2",
   "source_hashes": [
     "9ed9e67ecf7f56278e1f893e89e5e21fc6c005aa892520e0fb4dbd613ec75b55",
     "5b535e151c23a88a8e9ea85fea33016b34ae716ccfbb13403475da54e99ce3f5",
@@ -494,15 +494,8 @@
       "candidates": []
     },
     "FOOD-11-H3": {
-      "status": "MATCH",
-      "candidates": [
-        {
-          "id": "law:02@20260302:art87:p6",
-          "article_title": "원동기ㆍ회전축 등의 위험 방지",
-          "summary": "⑥ 사업주는 선반 등으로부터 돌출하여 회전하고 있는 가공물이 근로자에게 위험을 미칠 우려가 있는 경우에 덮개 또는 울 등을 설치하여야 한다.",
-          "score": 0.5350490808486938
-        }
-      ]
+      "status": "NO_LAW",
+      "candidates": []
     },
     "FOOD-11-H4": {
       "status": "NO_LAW",
@@ -989,8 +982,21 @@
           "score": 4.500055313110352
         }
       ]
+    },
+    "KITCHEN-FALLING-OBJECT": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art14:p2",
+          "article_title": "낙하물에 의한 위험의 방지",
+          "summary": "② 사업주는 작업으로 인하여 물체가 떨어지거나 날아올 위험이 있는 경우 낙하물 방지망, 수직보호망 또는 방호선반의 설치, 출입금지구역의 설정, 보호구의 착용 등 위험을 방지하기 위하여 필요한 조치를 하여야 한다. 이 경우 낙하물 방지망 및 수직보호망은 「산업표준화법」 제12조에 따른 한국산업표준(이하 “한국산업표준”이라 한다)에서 정하는 성능기준에 적합한 것을 사용하여야 한다.<개정 2017. 12. 28., 2022. 10. 18.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "falling_work_object"
+        }
+      ]
     }
   },
   "scope_policy": "direct-duty-v1",
-  "reviewed_duty_version": 4
+  "reviewed_duty_version": 5
 }

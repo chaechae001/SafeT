@@ -54,6 +54,19 @@ class CardContextTests(unittest.TestCase):
         for desc in ("대차로는 옮기지 않고 직접 들어서 옮겨요", "카트로 밀었는지 잘 모르겠어요"):
             self.assertFalse(card_context_terms(desc))
 
+    def test_falling_object_and_unconfirmed_handle(self):
+        from ai.law_direct_duties import applicable_candidates
+        candidate = {"rule": "falling_work_object", "id": "law:02@20260302:art14:p2"}
+        for text in ("선반 가장자리에 걸쳐 놓은 그릇이 떨어져요",
+                     "머리 위 찬장에서 용기를 꺼낼 때 아래가 보이지 않아요"):
+            self.assertIn("KITCHEN-FALLING-OBJECT", self.cards(text))
+            self.assertEqual(applicable_candidates([candidate], text), [candidate])
+            self.assertFalse({"OPS-03-H4", "OPS-10-C1", "EDU-C3", "FOOD-04-C1"}.intersection(self.cards(text)))
+        for text in ("그릇은 선반에 안전하게 보관해요", "박스를 발판으로 밟다가 사람이 떨어짐",
+                     "겹쳐 둔 상자는 움직이지 않아요", "냄비 손잡이가 헐거워요"):
+            self.assertEqual(applicable_candidates([candidate], text), [])
+        self.assertEqual(self.cards("냄비 손잡이가 헐거워요"), ["KITCHEN-FALLING-OBJECT"])
+
     def test_unrelated_context(self):
         for text in ("비 오는 날 바닥을 닦아요", "대차에 짐을 너무 많이 실어요", "오토바이 헬멧을 쓰고 있어요"):
             with self.subTest(text=text):

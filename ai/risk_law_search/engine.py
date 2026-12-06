@@ -26,6 +26,7 @@ import statistics
 import time
 from pathlib import Path
 
+from ai.law_direct_duties import object_fall_context
 from .cards import card_context_text, card_law_text, card_search_text, load_cards
 from .laws import load_laws
 from .textindex import TextIndex, make_tokenizer
@@ -91,6 +92,25 @@ CART_TRANSPORT_WORD = re.compile(
 )
 
 
+# A loose cookware handle warrants inspection even if the input does not yet
+# establish that an object could fall during work. Match only an isolated defect.
+LOOSE_COOKWARE_HANDLE = re.compile(
+    r"(?:(?:조리용|양념|소스|주방용)\s*)?(?:프라이팬|후라이팬|팬|냄비|대야)(?:의|에)?\s*"
+    r"손잡이(?:의|에|가|는)?\s*(?:고정\s*)?(?:(?:나사|볼트)(?:가|는)?\s*)?"
+    r"(?:흔들(?:려|립니)|헐거(?:워|워졌|운)|느슨(?:해|한)|풀(?:려|렸))[가-힣]*[.!?]?"
+)
+
+
+# These accident cards share object and storage terms with falling-load reports.
+# A second hazard needs its own cue in the original work description.
+FALL_SECONDARY_CUES = {
+    "OPS-03-H4": re.compile(r"무거|무겁|무게|중량|허리|근골격|삐끗|[0-9]+\s*(?:kg|킬로)", re.I),
+    "OPS-10-C1": re.compile(r"도마"),
+    "FOOD-04-C1": re.compile(r"착화|발화|화재|불이\s*(?:붙|났)"),
+    "EDU-C3": re.compile(r"뜨거|뜨겁|고온|화상|데이|데였"),
+}
+
+
 def moving_cart(text):
     return bool(CART.search(text) and CART_MOVING.search(text) and not CART_UNUSED.search(text))
 
@@ -98,6 +118,8 @@ def moving_cart(text):
 def card_context_terms(text):
     """Use work context to translate everyday descriptions into card vocabulary."""
     terms = []
+    if object_fall_context(text) or LOOSE_COOKWARE_HANDLE.fullmatch(text.strip()):
+        terms.append("보관 취급 상자 조리용기 물체 낙하 맞음")
     if moving_cart(text):
         terms.append("운반대차 운반용 기구 이동대차")
         if re.search(r"높이|높게|과적|편하중|쏠리|무리하게 쌓", text):
@@ -265,9 +287,15 @@ class Engine:
         cart_transport_only = cart_used and all(
             CART_TRANSPORT_WORD.fullmatch(word) for word in re.findall(r"[\w]+", original)
         )
+        falling_object = object_fall_context(original)
+        handle_only = bool(LOOSE_COOKWARE_HANDLE.fullmatch(original.strip()))
         scoped = []
         for row in rows:
             card = self.search_cards[row[0]]
+            if handle_only and card["id"] != "KITCHEN-FALLING-OBJECT":
+                continue
+            if card["id"] == "KITCHEN-FALLING-OBJECT" and not (falling_object or handle_only):
+                continue
             if card["id"] == VEHICLE_CARD and not vehicle:
                 continue
             if card["id"] != VEHICLE_CARD and vehicle and not kitchen:
@@ -610,6 +638,11 @@ class Engine:
     def _one_law(self, card_id, unit_text=''):
         """위험요인 하나에 붙일 법령 하나: 가장 가까운 조문 1순위 → 없으면 카드에 적힌 법령 → 없으면 없음."""
         link = self.links[card_id]
+        if card_id == "KITCHEN-FALLING-OBJECT":
+            unit_id = "law:02@20260302:art14:p2"
+            if object_fall_context(unit_text) and self.unit_pos.get(unit_id) in self.law_allowed:
+                return self.law_view(unit_id), "물체 낙하 단서 · 적용 조건 확인 필요"
+            return None, "작업 중 물체 낙하 가능성 확인 필요"
         if card_id == VEHICLE_CARD:
             for citation in link["card_cited"]:
                 for uid in citation["unit_ids"]:
@@ -655,6 +688,11 @@ class Engine:
             low = not chosen and bool(rows)
             if low:
                 chosen = rows[:1]  # 위험요인은 최소 1개. 기준 미달이면 확인 필요로 표시한다.
+            if any(self.search_cards[row[0]]["id"] == "KITCHEN-FALLING-OBJECT" for row in chosen):
+                # Dropping an unsupported secondary case should not promote a weaker fourth hit.
+                chosen = [row for row in chosen
+                          if (cue := FALL_SECONDARY_CUES.get(self.search_cards[row[0]]["id"])) is None
+                          or cue.search(u["text"])]
             risks = []
             for i, s, sem, kw, _ in chosen:
                 c = self.search_cards[i]
