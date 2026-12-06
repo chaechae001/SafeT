@@ -547,3 +547,19 @@ N02·N08 문맥 확장 설정·검수: [설명](../docs/implementation/n02-n08-c
 ```sh
 python -m pytest backend/unit_tests/test_hybrid_authoring.py -q
 ```
+
+## 사진 기기 탐지 API (2026-12-07)
+
+03 기기 화면이 첨부 사진에서 새 기기 후보를 찾을 때 부른다. 평가표를 만들거나 저장하지 않는다.
+
+- `POST /detect-equipment` (로그인 필요)
+- 요청: `{"photos":[{"name":"주방.jpg","place":"주방","data":"data:image/jpeg;base64,..."}]}`. 사진은 1–6장이고 형식은 초안 생성과 같다.
+- 응답: `{"enabled":true,"model":"...","names":["튀김기", ...]}`. `names`는 표준 기기 이름만 담고 신뢰도 높은 순으로 정렬한다. 표준 기기에 연결되지 않는 탐지는 뺀다.
+- 탐지 서버 미설정(`DETECTOR_UNCONFIGURED`, `AI_UNCONFIGURED`)이면 오류 없이 `{"enabled":false,"names":[]}`를 돌려준다. 그 밖의 실패(`AI_IMAGE_INVALID`, `DETECTOR_FAILED`)는 기존 오류 코드를 유지한다.
+- 화면은 등록·추가된 기기를 뺀 결과를 "사진에서 새로 찾은 기기"에 넣는다. 결과는 후보이고 담당자가 확인해 확정한다. `SAFET_PHOTO_ATTACHMENT_ONLY`가 켜져 있으면 이 API를 부르지 않는다.
+
+모의 검사(실제 모델 호출 없음, 저장소 루트에서 실행):
+
+```sh
+python -m pytest backend/unit_tests/test_photo_detect.py -q
+```

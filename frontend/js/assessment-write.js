@@ -3,6 +3,7 @@
   'use strict';
   $(function () {
     var photos=[], works=[], worksReady=false, busy=false, requestKey=null, lastBody='', reading=0;
+    var detectSig='', detectBusy=false, detectNote='';   // 03 기기 화면 사진 기기 탐지: 마지막으로 탐지한 사진 묶음 · 요청 중 · 안내 문구
     var added=[], catalogs={}, shownWork=null;   // 이번 평가에만 추가한 기기 [{code|null, nm}] · 업종별 기기 목록 캐시
     var startedWork = new URLSearchParams(location.search).get('work_no');
     var user=S.auth.user() || {};
@@ -42,7 +43,7 @@
       var n=regCount()+added.length+$('#v-equipment .eq-found input[name="ai_machine_nm"]:checked').length;
       $('#eq-summary').text('총 '+n+'개의 기기로 평가표 초안을 생성합니다.');
       $('#v-equipment .eq-empty__title').text(photos.length
-        ? (window.SAFET_PHOTO_ATTACHMENT_ONLY ? '사진은 현장 자료로 첨부합니다. 기기는 직접 확인해 주세요.' : '사진은 초안을 만들 때 분석해요.')
+        ? (window.SAFET_PHOTO_ATTACHMENT_ONLY ? '사진은 현장 자료로 첨부합니다. 기기는 직접 확인해 주세요.' : (detectNote || '사진은 초안을 만들 때 분석해요.'))
         : '첨부된 사진이 없어요.');
     }
     function showMachines() {
@@ -76,7 +77,30 @@
       updateSummary();
     }
     $('#v-equipment').on('change','input[name="ai_machine_nm"]',updateSummary);
-    S.equipment={setDetected:setDetected};   // 사진 기기 인식 결과를 그릴 때 사용(현재 서버 응답에는 없음)
+    S.equipment={setDetected:setDetected};   // 사진 기기 인식 결과를 그릴 때 사용(detectPhotos가 호출)
+    /* 03 기기 화면을 열 때 첨부 사진에서 기기 후보를 찾는다(POST /detect-equipment, 저장 없음).
+       같은 사진 묶음은 다시 부르지 않고, 등록·직접 추가 기기와 같은 이름은 빼며, 작성자가 해제한 체크는 유지한다.
+       탐지기가 설정되지 않았거나 실패하면 기존처럼 직접 추가만 쓴다. 최종 기기 확인은 작성자가 한다. */
+    function photoSig(){return photos.map(function(p){return p.data.length+':'+p.data.slice(-48);}).join('|');}
+    function detectPhotos(){
+      if(!photos.length || window.SAFET_PHOTO_ATTACHMENT_ONLY || reading || detectBusy)return;
+      var sig=photoSig();
+      if(sig===detectSig)return;
+      detectBusy=true;detectSig=sig;detectNote='사진에서 기기를 찾고 있어요.';updateSummary();
+      S.api.post('/detect-equipment',{photos:photos.map(function(p){return {name:p.name,place:p.place||'',data:p.data};})})
+        .done(function(r){
+          detectNote='';
+          if(sig!==photoSig()){detectSig='';return;}
+          if(!r || !r.enabled)return;
+          var prev={};foundState().forEach(function(f){prev[key(f.nm)]=f.on;});
+          var names=(r.names || []).filter(function(nm){return !isRegistered(null,nm) && addedIndex(null,nm)<0;})
+            .map(function(nm){return {nm:nm,on:prev[key(nm)]!==false};});
+          if(!names.length)detectNote='사진에서 새 기기를 찾지 못했어요.';
+          setDetected(names);autosave();
+        })
+        .fail(function(e){detectSig='';detectNote='';S.toast((e && e.message) || '사진에서 기기를 찾지 못했어요. 기기는 직접 추가해 주세요.');})
+        .always(function(){detectBusy=false;updateSummary();});
+    }
     $('#v-equipment').on('click','.js-eq-manage',function(e){
       e.preventDefault();
       var href=this.href;
@@ -170,7 +194,7 @@
       showMachines();
     }).fail(function(e){$('#work_no').empty();S.fieldError($('#work_no'),e.message);});
     $('#work_no').on('change.assessment',function(){workTouched=true;showMachines();});
-    $('#v-equipment').on('safet:show',showMachines);
+    $('#v-equipment').on('safet:show',showMachines).on('safet:show',detectPhotos);
     function renderPhotos(){
       var grid=$('.photo-grid').empty();
       /* 한 줄 = 썸네일(X) · 파일명(용량) · 삭제, 설명 칸은 파일명 아래 */
@@ -242,7 +266,7 @@
       added=(restored.added || []).filter(function(m){return m && m.nm;});shownWork=restored.work_no?String(restored.work_no):null;renderAdded();
       // '사업장에도 저장' 체크와 사진에서 찾은 기기의 체크 상태도 되살림
       if(restored.save_workplace)$('#eq-save-workplace').prop('checked',true);
-      if((restored.found || []).length)setDetected(restored.found);
+      if((restored.found || []).length){setDetected(restored.found);detectSig=photoSig();}   // 되살린 탐지 결과를 다시 덮어쓰지 않음
       if(autoRestored)showRestoreNote();
       else S.toast('작성 중인 입력을 복구했어요.');
       if(autoRestored && /^#v-(field|equipment)$/.test(restored.view || '')){var v=restored.view.slice(1);setTimeout(function(){S.go(v);},0);}

@@ -3,14 +3,18 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from database import get_db
 from routers.auth import current_user
-from schemas.assessment import CreateAssessment, SaveAssessment, AddRisk, PendingReview, RemoveRisk
+from schemas.assessment import DetectEquipment, CreateAssessment, SaveAssessment, AddRisk, PendingReview, RemoveRisk
 from services import assessment as service
-from services import catalog_risk
+from services import catalog_risk, photo_detect
 
 router=APIRouter(tags=['평가표 작성'])
 @router.get('/risk-catalog', summary='DB 위험요인·조치 후보 조회')
 def catalog(user:dict=Depends(current_user),db:Session=Depends(get_db)):
     return {'enabled': catalog_risk.enabled(), 'scenarios': catalog_risk.list_catalog(db) if catalog_risk.enabled() else []}
+
+@router.post('/detect-equipment', summary='첨부 사진의 기기 후보 탐지(저장 없음)')
+def detect_equipment(body:DetectEquipment,user:dict=Depends(current_user)):
+    return photo_detect.detect(body.photos)
 
 @router.post('/evals', status_code=201, summary='평가표 초안 생성·입력 저장')
 def create(body:CreateAssessment,user:dict=Depends(current_user),db:Session=Depends(get_db)):
