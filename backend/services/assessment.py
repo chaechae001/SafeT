@@ -6,7 +6,7 @@ from services.auth import AuthError, now
 from services import workplaces, assessment_provider as provider
 from services import catalog_risk as catalog
 from services import authoring_rag
-from services import risk_law
+from services import risk_law, law_editor
 
 
 def rows(db, sql, **p): return [dict(r) for r in db.execute(text(sql),p).mappings()]
@@ -54,8 +54,16 @@ def detail(db,email,no):
             due=r['due_dt'].isoformat() if r['due_dt'] else '',after=r['after_risk_grade'] or 'N',judged=r['after_judge_yn']=='Y',curr=[],plans=[])
         for a in rows(db,'SELECT * FROM eval_action WHERE eval_dtl_no=:n ORDER BY sort,action_no',n=it['id']):
             it['curr' if a['action_type']=='C' else 'plans'].append(dict(id=a['action_no'],text=a['action_text'],checked=a['check_yn']=='Y',ai=a['ai_yn']=='Y'))
-        catalog.enrich(it, r.get('catalog_state'))
+        state = json.loads(r.get('catalog_state') or '{}')
+        it['manual_law'] = state.get('manual_law', '')
+        it['selected_law'] = state.get('selected_law')
+        if 'scenario' not in state:
+            state.pop('manual_law', None)
+            state.pop('selected_law', None)
+        catalog.enrich(it, json.dumps(state) if state else None)
         authoring_rag.enrich(it, it.get('catalog'))
+        if m['eval_status'] == 'W':
+            law_editor.add_draft_recommendations(it, str(m['eval_dt'])[:10])
         result['items'].append(it)
     saved = json.loads(m.get('authoring_snapshot') or '{}')
     if m['generation_source'] == authoring_rag.SOURCE:
@@ -223,8 +231,15 @@ def save(db,email,no,body,confirm=False):
         for edit in body.items:
             orig=originals[edit.id]
             if orig.get('assessment_mode') == 'input_based':
-                authoring_rag.protect_current(orig, edit)
-                after = authoring_rag.projected_signal(orig, edit.plans, edit.keep)
+                credited = authoring_rag.selected_controls(orig, edit)
+                if credited is not None:
+                    result = authoring_rag.food_result(orig['authoring']['row']['scenario_id'], credited)
+                    changed = edit.none != orig['none'] or any(
+                        a.checked != b['checked'] for a, b in zip(edit.curr, orig['curr']))
+                    if changed:
+                        execute(db, 'UPDATE eval_dtl SET curr_risk_grade=:grade,risk_reason=:reason WHERE eval_dtl_no=:n',
+                                grade=result['signal'], reason=result['reason'], n=edit.id)
+                after = authoring_rag.projected_signal(orig, edit.plans, edit.keep, credited)
                 execute(db, 'UPDATE eval_dtl SET after_risk_grade=:a,after_judge_yn=:j WHERE eval_dtl_no=:n',
                         a=after, j='N' if after == 'N' else 'Y', n=edit.id)
                 if confirm and not edit.work_reviewed:
@@ -258,6 +273,10 @@ def save(db,email,no,body,confirm=False):
             original = originals[edit.id]
             if m['generation_source'] in catalog.SOURCES or original.get('catalog', {}).get('risk_law'):
                 catalog.recalculate(db, original, edit, email, body.revision+1, no)
+        for edit in body.items:
+            if edit.manual_law is not None and edit.manual_law.strip() != originals[edit.id]['manual_law']:
+                from services.law_editor import write
+                write(db,no,originals[edit.id],body.revision+1,email,edit.manual_law.strip())
         updated=detail(db,email,no)
         if confirm:
             errors=validation(updated['items'])

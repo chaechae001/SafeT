@@ -43,7 +43,14 @@
     if(it.type)$('<span class="tag">').text(it.type).appendTo(box);
     para(box,'위험요인',it.title);para(box,'원인',it.cause);para(box,'판단 이유',S.riskText?S.riskText.friendly(it.reason,it.catalog&&it.catalog.scenario&&it.catalog.scenario.controls):it.reason);   /* 쉬운 말 */
     if(S.catalogAI)S.catalogAI.readonly(page,it);
-    if(it.law){para(box,'법령',it.law.name);para(box,'요지',it.law.summary);}
+    var lawRef=it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law);
+    if(lawRef && lawRef.candidates && lawRef.candidates.length){
+      var details=$('<details>').appendTo(box);
+      $('<summary>').text('추천 법령 보기').appendTo(details);
+      lawRef.candidates.forEach(function(c){$('<p>').text([c.law_name,c.locator,c.article_title].join(' ')).appendTo(details);});
+    }
+    if(it.manual_law){para(box,'관련 근거 · 작성자 직접 입력',it.manual_law);}
+    else if(it.law){para(box,'법령',it.law.name);para(box,'요지',it.law.summary);}
     else {
       var ref = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law);
       if(ref && ref.candidate){

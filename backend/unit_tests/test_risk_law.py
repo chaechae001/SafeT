@@ -417,3 +417,12 @@ def test_unused_alias_is_limited_to_same_machine_code(description, kept):
     context = {'machines': [{'machine_nm': '반죽기'}], 'text': description, 'voice_text': ''}
     machines, _ = risk_law.authoring_search_input(context)
     assert [m['machine_nm'] for m in machines] == kept
+
+
+def test_pending_preview_matches_risk_after_adding_without_controls():
+    for sid in ("FRY", "FIRE", "GAS"):
+        state, row, initial = build(sid)
+        preview = risk_law.pending_view(row)
+        assert preview["preview_signal"] == state["current_result"]["signal"]
+        assert preview["preview_signal"] in ("R", "Y", "G")
+        assert row["signal"] == "N"  # A preview has not accepted the candidate.

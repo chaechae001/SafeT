@@ -33,6 +33,9 @@ from .textindex import TextIndex, make_tokenizer
 HERE = Path(__file__).resolve().parent
 LINK_K = 3
 MAX_RISKS = 3   # 분석 단위당 위험요인 최대 개수(최소 1개)
+VEHICLE_CARD = "VEH-FIRE-01"
+VEHICLE_EQUIPMENT = re.compile(r"(?:차량|자동차|승용차|승합차|화물차|트럭|버스)(?:용|\s*(?:안|내부|내|에|에는|에\s*비치한))?\s*소화기")
+KITCHEN_ACTIVITY = re.compile(r"주방|조리|튀김|식용유|K\s*급", re.I)
 OPTION_N = 3    # 현재 조치 사항·개선 조치 사항 각각 제시 개수(항상 이 개수로 채움)
 SIMILAR_K = 15  # 조치 항목을 채울 때 볼 비슷한 카드 수
 MAX_UNITS = 60  # 한 번에 분석하는 단위 수 상한
@@ -72,6 +75,13 @@ def _relative(values):
     return [0.0 if span <= 1e-9 else min(1.0, max(0.0, (v - mid) / span)) for v in values]
 
 
+def exclusion_reason(title, context, ex):
+    if any(g in title for g in ex.get("generic_titles", ())):
+        return "일반 조항"
+    cause = next((w for w in ex.get("cause_terms", ()) if w in title and w not in context), None)
+    return f"원인 불일치({cause})" if cause else None
+
+
 class Engine:
     def __init__(self, data_dir, card_file=None, as_of=None, synonyms=None, mode="hybrid",
                  model=None, index_dir=None, log=print, tokenizer="kiwi", topics=None):
@@ -83,6 +93,9 @@ class Engine:
         self.as_of = as_of or datetime.date.today().isoformat()
         self.docs, self.units = load_laws(data_dir)
         self.cards, self.card_meta = load_cards(card_file or data_dir / "risk_card_data.md")
+        supplement, supplement_meta = load_cards(HERE / "vehicle_fire_card.jsonl")
+        self.cards.extend(c for c in supplement if all(original["id"] != c["id"] for original in self.cards))
+        self.card_meta["supplement"] = supplement_meta
         self.synonyms = {k: v for k, v in json.loads(
             Path(synonyms or HERE / "synonyms.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
         actions = json.loads((HERE / "measure_actions.json").read_text(encoding="utf-8"))
@@ -116,6 +129,18 @@ class Engine:
         self.controls = None  # 대책 → 기준 조치 연결(control_map.ControlMapper). 서비스 위험도 계산용 ID를 붙인다.
         if mode == "hybrid":
             self._load_semantic(model, index_dir or HERE / ".index", log)
+        import os
+        self.precomputed = None
+        mapping_path = os.environ.get("SAFET_LAW_MAPPING_V2")
+        if mapping_path:
+            bundle = json.loads(Path(mapping_path).read_text(encoding="utf8"))
+            if (bundle["version"] != 2 or bundle["as_of"] != self.as_of
+                    or bundle["source_hashes"] != [d["sha256"] for d in self.docs]
+                    or bundle.get("supplement_hash") != self.card_meta.get("supplement",{}).get("sha256")
+                    or bundle["card_hash"] != self.card_meta["sha256"]
+                    or set(bundle["cards"]) != {c["id"] for c in self.search_cards}):
+                raise ValueError("법령 매핑 버전·기준일·원본이 다릅니다. 배치를 다시 실행하세요.")
+            self.precomputed = bundle["cards"]
         self.links = self._link_all()
         self.similar = self._similar_cards()
         self.build_seconds = round(time.time() - t0, 2)
@@ -132,7 +157,7 @@ class Engine:
                 rows.append([s.get(i, 0.0) for i in range(len(ids))])
         out = {}
         for i, cid in enumerate(ids):
-            order = sorted((j for j in range(len(ids)) if j != i), key=lambda j: (-rows[i][j], j))
+            order = sorted((j for j in range(len(ids)) if j != i and (cid == VEHICLE_CARD) == (ids[j] == VEHICLE_CARD)), key=lambda j: (-rows[i][j], j))
             out[cid] = [ids[j] for j in order[:SIMILAR_K]]
         return out
 
@@ -178,8 +203,15 @@ class Engine:
             ok = {i: v for i, v in scores.items() if v[0] >= cut and v[2] >= self.rule["law_kw_min"]}
         return ok, cut, best
 
-    def _card_hits(self, text, qvec, k):
-        return [r for r in self._card_rank(text, qvec) if self._card_ok(r)][:k]
+    def _scoped_rank(self, original, expanded, qvec):
+        rows = self._card_rank(expanded, qvec)
+        vehicle = bool(VEHICLE_EQUIPMENT.search(original))
+        kitchen = bool(KITCHEN_ACTIVITY.search(original))
+        return [row for row in rows
+                if (vehicle if self.search_cards[row[0]]["id"] == VEHICLE_CARD else (not vehicle or kitchen))]
+
+    def _card_hits(self, original, text, qvec, k):
+        return [r for r in self._scoped_rank(original, text, qvec) if self._card_ok(r)][:k]
 
     def _card_ok(self, row):
         """카드 기준 통과: 관련도 기준 이상 + (혼합 방식은) 키워드 겹침 또는 모델 원점수 절대 기준."""
@@ -242,11 +274,7 @@ class Engine:
 
     def law_excluded(self, title, context):
         """C에서 쓰지 않는 조문인가: 일반·제재 조항, 또는 입력·카드에 없는 특정 원인 조문(risk_topics.json exclude)."""
-        ex = self.topic_exclude
-        if any(g in title for g in ex.get("generic_titles", ())):
-            return "일반 조항"
-        cause = next((w for w in ex.get("cause_terms", ()) if w in title and w not in context), None)
-        return f"원인 불일치({cause})" if cause else None
+        return exclusion_reason(title, context, self.topic_exclude)
 
     def _alt_topic(self, alt, card, text=""):
         """C: B 후보 중 카드 위험유형과 주제가 맞고, 일반 조항·원인 불일치 조문이 아닌 것만 순서대로 남긴다(없으면 확인 필요)."""
@@ -255,7 +283,8 @@ class Engine:
         for x in alt["candidates"]:
             if not self.topic_ok(card, self.unit_pos[x["id"]]):
                 continue
-            why = self.law_excluded(x["article_title"] or "", context)
+            why = ("차량 작업 미확인" if self.vehicle_scope_mismatch(x["article_title"] or "", text) or ("자동차에 설치 또는 비치하는 소화기" in (x["article_title"] or "") and card["id"] != VEHICLE_CARD)
+                   else self.law_excluded(x["article_title"] or "", context))
             if why:
                 excluded.append(dict(id=x["id"], article_title=x["article_title"], reason=why))
             else:
@@ -317,7 +346,8 @@ class Engine:
             laws_recorded=c["laws_recorded"], source=c["source"], deaths_3y=c["deaths_3y"],
             score=None if score is None else round(score, 3), score_detail=detail,
             nearest_laws=[self.law_view(x["unit_id"], x["score"], dict(semantic=x["semantic"], keyword=x["keyword"]))
-                          for x in link["nearest"]],
+                          for x in link["nearest"] if not self.vehicle_scope_mismatch(
+                              self.unit_by_id[x["unit_id"]]["article_title"], card_search_text(c))],
             card_cited_laws=[dict(x, units=[self.law_view(i) for i in x["unit_ids"]]) for x in link["card_cited"]])
 
     def _measure_relevance(self, text, query_tokens, title_tokens=frozenset()):
@@ -394,9 +424,12 @@ class Engine:
         neg = NEGATION.search(query)
         qvec = self.embedder.embed_query(expanded) if self.mode == "hybrid" else None
         cards = [self.card_view(self.search_cards[i], s, self._detail(sem, kw))
-                 for i, s, sem, kw, _ in self._card_hits(expanded, qvec, card_k)]
+                 for i, s, sem, kw, _ in self._card_hits(query, expanded, qvec, card_k)]
 
         relevant, cut, best = self._law_relevant(self._law_scores(expanded, qvec))
+        if VEHICLE_EQUIPMENT.search(query) and not KITCHEN_ACTIVITY.search(query):
+            relevant = {i: v for i, v in relevant.items()
+                        if "자동차에 설치 또는 비치하는 소화기" in self.units[i]["article_title"]}
         trail, laws, found = [], [], 0
         start = not law_start
         for d in self.docs:
@@ -408,7 +441,7 @@ class Engine:
             if found >= law_docs:
                 trail.append(dict(row, status="미검색"))
                 continue
-            hits = sorted(((i, v) for i, v in relevant.items() if self.units[i]["doc_id"] == d["doc_id"]),
+            hits = sorted(((i, v) for i, v in relevant.items() if self.units[i]["doc_id"] == d["doc_id"] and not self.vehicle_scope_mismatch(self.units[i]["article_title"], query)),
                           key=lambda x: (-x[1][0], x[0]))
             if hits:
                 found += 1
@@ -464,7 +497,7 @@ class Engine:
             parts = [p.strip(" \t·-•") for p in SENTENCE.split(content or "")]
             n = 0
             for p in [p for p in parts if len(p) >= 2]:
-                words = self.keyword_list(p)
+                words = None if VEHICLE_EQUIPMENT.search(p) else self.keyword_list(p)
                 pieces = [(w, "keyword") for w in words] if words else \
                     [(c, "clause") for c in (self.clauses(p) or [])] or [(p, None)]
                 for piece, kind in pieces:
@@ -488,11 +521,25 @@ class Engine:
                               note="보유 기기이며 실제 사용·노출이 확인된 것은 아닙니다."))
         return units
 
-    def _one_law(self, card_id):
+    @staticmethod
+    def vehicle_scope_mismatch(article_title, unit_text):
+        if "자동차에 설치 또는 비치하는 소화기" not in article_title:
+            return False
+        # Use this input unit only: a delivery task elsewhere in the assessment is insufficient.
+        return not re.search(r"자동차|차량|승용차|승합차|화물차|버스|트럭", unit_text)
+
+    def _one_law(self, card_id, unit_text=''):
         """위험요인 하나에 붙일 법령 하나: 가장 가까운 조문 1순위 → 없으면 카드에 적힌 법령 → 없으면 없음."""
         link = self.links[card_id]
-        if link["nearest"]:
-            x = link["nearest"][0]
+        if card_id == VEHICLE_CARD:
+            for citation in link["card_cited"]:
+                for uid in citation["unit_ids"]:
+                    if self.unit_by_id[uid]["locator"] == "제11조제1항":
+                        return self.law_view(uid), "차량 점검 카드에 명시된 조문 · 차종 등 적용 조건 확인 필요"
+            return None, "평가일에 대응하는 원문 확인 필요"
+        for x in link["nearest"][:1]:
+            if "자동차에 설치 또는 비치하는 소화기" in self.unit_by_id[x["unit_id"]]["article_title"] and not VEHICLE_EQUIPMENT.search(card_search_text(self.card_by_id[card_id])):
+                return None, "차량 전용 조문 · 해당 작업의 법령을 직접 확인해 주세요"
             return self.law_view(x["unit_id"], x["score"], dict(semantic=x["semantic"], keyword=x["keyword"])), \
                 "카드와 가장 가까운 조문(자동 연결 · 적용 미확인)"
         for cited in link["card_cited"]:
@@ -519,7 +566,7 @@ class Engine:
         qvecs = self.embedder.embed_queries([q for q, _ in queries]) if self.mode == "hybrid" else [None] * len(units)
         out, seen_cards = [], set()
         for u, (q, added), qv in zip(units, queries, qvecs):
-            rows = self._card_rank(q, qv)
+            rows = self._scoped_rank(u["text"], q, qv)
             passed = [r for r in rows if self._card_ok(r)]
             if u.get("from_text"):
                 # 낱말·절 단위는 앞 단위에서 고른 카드를 피한다. 모두 이미 나왔으면 1순위 하나만 둔다.
@@ -533,7 +580,7 @@ class Engine:
             for i, s, sem, kw, _ in chosen:
                 c = self.search_cards[i]
                 seen_cards.add(c["id"])
-                law, basis = self._one_law(c["id"])
+                law, basis = self._one_law(c["id"], u["text"])
                 current, improve = self.options(c, u["text"])
                 risks.append(dict(
                     card_id=c["id"], kind=c["kind"], title=c["title"], text=c["text"], risk_type=c["risk_type"],
@@ -543,16 +590,24 @@ class Engine:
                     score=round(s, 3), score_detail=self._detail(sem, kw),
                     low_confidence=low, status="기준 미달 · 확인 필요" if low else "위험 후보 · 현장 적용 확인 필요",
                     law=law, law_basis=basis))
-                if self.alt_law:
+                if self.alt_law and self.precomputed is None:
                     alt = self.alt_law.find(u["text"], c)
                     topic = self._alt_topic(alt, c, u["text"])
                     risks[-1].update(law_alt=alt, law_alt_topic=topic)
-                    if self.law_policy == "topic_kure":
+                    if self.law_policy == "topic_kure" and c["id"] != VEHICLE_CARD:
                         # C를 위험요인 법령으로 쓴다. A(카드 연결)는 law_card로 남겨 비교한다.
                         risks[-1].update(law_card=law, law_card_basis=basis,
                                          law=topic["candidates"][0] if topic["candidates"] else None,
                                          law_basis=("KURE 검색 후보 중 위험유형과 주제가 맞는 1순위(자동 연결 · 적용 미확인)"
                                                     if topic["candidates"] else topic["note"]))
+                if self.precomputed is not None:
+                    candidates = []
+                    for entry in ([] if low else self.precomputed[c["id"]]["candidates"][:3]):
+                        law = self.law_view(entry["id"], entry["score"])
+                        if not self.vehicle_scope_mismatch(law["article_title"], u["text"]):
+                            candidates.append(dict(law, summary=entry["summary"]))
+                    risks[-1].update(law=candidates[0] if candidates else None, law_candidates=candidates, law_mapping_version=2,
+                                     law_basis="검증된 검색 후보 · 작성자 확인" if candidates else "NO_LAW · 직접 근거 미확인")
                 if self.scenarios:
                     risks[-1]["scenario"] = self.scenarios.for_card(c["id"])
                     sid = risks[-1]["scenario"].get("scenario_id")
@@ -573,7 +628,7 @@ class Engine:
             warnings.append("부정 표현(없다·하지 않는다 등)이 있는 문장이 있습니다. 해당 문장의 결과는 직접 확인해 주세요.")
         return dict(as_of=self.as_of, mode=self.mode, notice=NOTICE, warnings=warnings,
                     rule=dict(risks_per_unit=f"1~{MAX_RISKS}", law_per_risk=1, card_min=self.rule["card_min"],
-                              law_policy=self.law_policy),
+                              law_policy=self.law_policy, law_mapping_version=2 if self.precomputed is not None else 1),
                     summary=dict(units=len(out), risks=sum(len(x["risks"]) for x in out), unique_cards=len(seen_cards),
                                  low_confidence_units=sum(1 for x in out if x["status"] == "low_confidence"),
                                  risks_without_law=sum(1 for x in out for r in x["risks"] if not r["law"])),

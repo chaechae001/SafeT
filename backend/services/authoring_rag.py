@@ -50,7 +50,7 @@ def regrade(row):
     return row
 
 
-def projected_signal(item, plans, keep):
+def projected_signal(item, plans, keep, credited=None):
     """체크한 개선대책(문구 → 기준 조치 ID)을 현재 근거에 더해 1.2 예상 위험도를 계산한다. 계획이 없으면 N."""
     row = item['authoring']['row']
     by_text = {c['text']: c['control_id'] for c in row['improvement_candidates']}
@@ -58,7 +58,7 @@ def projected_signal(item, plans, keep):
     if not planned and keep != 'Y':
         return 'N'
     supported = {e['control_id'] for e in row['current_controls']}
-    return food_result(row['scenario_id'], supported | planned)['signal']
+    return food_result(row['scenario_id'], (supported if credited is None else credited) | planned)['signal']
 
 
 def hybrid_model_dir():
@@ -259,10 +259,17 @@ def generate(scenarios, context, *, allow_empty=False):
         scenario = byid[row['scenario_id']]
         supported = {e['control_id'] for e in row['current_controls']}
         current = [c['current_text'] for c in scenario['controls'] if c['id'] in supported]
+        controls = FOOD[row['scenario_id']]['controls']
+        choices = sorted(controls, key=lambda c: (c['id'] not in supported, not c['critical']))[:3]
+        # Keep original evidence intact when it cannot fit in three editable choices.
+        options = {}
+        if supported <= {c['id'] for c in choices}:
+            options = {c['current_text']: c['id'] for c in choices}
+            current = list(options)
         items.append(dict(job=scenario['task'][:100], title=scenario['title'][:200], type=scenario['event'][:50],
             cause=row['risk'][:500], signal=SIGNALS[row['grade']], reason=row['rationale'][:500], curr=current,
             plans=[c['text'] for c in row['improvement_candidates']],
-            authoring=dict(**stamp, row=row, analysis=reports[row['scenario_id']])))
+            authoring=dict(**stamp, control_options=options, row=row, analysis=reports[row['scenario_id']])))
     return SOURCE, items, stamp
 
 
@@ -272,6 +279,13 @@ def initialize(db, item_id, snapshot, law_reference=None):
         state['risk_law'] = {'law': law_reference}
     db.execute(text('UPDATE eval_dtl SET catalog_state=:s WHERE eval_dtl_no=:n'),
         {'s':json.dumps(state, ensure_ascii=False), 'n':item_id})
+    options = snapshot.get('control_options')
+    if options:
+        supported = {e['control_id'] for e in snapshot['row']['current_controls']}
+        for label, cid in options.items():
+            if cid in supported:
+                db.execute(text("UPDATE eval_action SET check_yn='Y' WHERE eval_dtl_no=:n AND action_type='C' AND action_text=:label"), {'n':item_id,'label':label})
+        return
     db.execute(text("UPDATE eval_action SET check_yn='Y' WHERE eval_dtl_no=:n AND action_type='C'"), {'n':item_id})
 
 
@@ -286,10 +300,21 @@ def enrich(item, state):
     item['work_reviewed'] = bool(item['work_review'])
     item['assessment_mode'] = 'input_based'
     item['authoring'] = snapshot
-    item['reason'] = snapshot['row']['rationale']
+    item['reason'] = item['reason'] or snapshot['row']['rationale']
     item['document_evidence'] = snapshot['row']['document_evidence']
     if 'risk_law' in state:
         item['law_reference'] = state['risk_law']['law']
+
+
+def selected_controls(original, edit):
+    options = original['authoring'].get('control_options')
+    if not options:
+        protect_current(original, edit)
+        return None
+    expected = [(a['id'], a['text']) for a in original['curr']]
+    if [(a.id, a.text) for a in edit.curr] != expected or (edit.none and any(a.checked for a in edit.curr)):
+        raise AuthError(400, 'INVALID_ACTION', '현재 조치 선택을 다시 확인해 주세요.')
+    return {options[a.text] for a in edit.curr if a.checked}
 
 
 def protect_current(original, edit):

@@ -63,6 +63,7 @@ class Owner(StrictModel):
     name: Name
 
 class ItemEdit(StrictModel):
+    manual_law: str | None = Field(default=None, max_length=200)
     work_reviewed: bool = False
     id: int = Field(gt=0)
     curr: list[ActionEdit] = Field(max_length=50)

@@ -6,9 +6,11 @@
   function documents(parent,it){
     if(!it.authoring)return;
     var state=it.authoring, docs=it.document_evidence || [];
+    var pageLabel=state.data_version==='공개 위험카드 · 로컬 검색'?'카드 기재 쪽수(원문 대조 전) ':'PDF ';
     var box=$('<section class="rag-evidence" aria-label="검색 문헌 근거">').appendTo(parent);
     $('<h3>').text('검색 문헌 근거').appendTo(box);
     $('<p class="hint">').text('위험 후보를 찾는 데 참고한 문헌입니다. 실제 현장 상태나 안전조치의 실시 여부를 뜻하지 않습니다.').appendTo(box);
+    if(!docs.length && state.search_card && state.search_card.document_source){box.remove();return;}
     if(!docs.length)$('<p>').text('연결된 검색 문헌 없음 · 카탈로그 기준으로 작성된 항목입니다.').appendTo(box);
     (state.row.document_summaries || []).forEach(function(group){
       var card=$('<div class="rag-source">').appendTo(box);
@@ -17,13 +19,13 @@
       if(group.reference_notice)$('<p class="rag-citation">').text(group.reference_notice).appendTo(card);
       $('<p class="rag-application">').text('이 내용을 현재 평가 항목의 위험 후보 선정 근거로 사용했습니다.').appendTo(card);
       var title=group.source_file.split(/[\\/]/).pop().replace(/\.pdf$/i,'').replace(/^최종보고서_/,'').replace(/_/g,' ');
-      $('<p class="rag-citation">').text('출처: '+title+' · PDF '+group.pdf_pages.join(', ')+'쪽').appendTo(card);
+      $('<p class="rag-citation">').text('출처: '+title+' · '+pageLabel+group.pdf_pages.join(', ')+'쪽').appendTo(card);
       var details=$('<details class="rag-originals">').appendTo(card);
       $('<summary>').text('원문·세부 출처 펼쳐보기').appendTo(details);
       group.entries.forEach(function(s){
         $('<blockquote>').text(s.hazard_text).appendTo(details);
         if(s.prevention_text)$('<blockquote>').text(s.prevention_text).appendTo(details);
-        $('<p class="rag-citation">').text('PDF '+(s.pdf_pages || []).join(', ')+'쪽 · 출처 '+s.source_id+' · 연결 '+s.link_id).appendTo(details);
+        $('<p class="rag-citation">').text(pageLabel+(s.pdf_pages || []).join(', ')+'쪽 · 출처 '+s.source_id+' · 연결 '+s.link_id).appendTo(details);
       });
     });
     $('<p class="hint">').text('문헌 버전: '+(state.data_version || '연결 없음')+(state.context_version ? ' + '+state.context_version : '')).appendTo(box);
@@ -87,6 +89,6 @@
       if(!answers.length){S.toast('답변을 입력해 주세요.');return;}submit(answers);
     }).appendTo(parent);
   }
-  S.catalogAI={summary:summary,detail:function(it){if(!$('#ai-evidence').length)$('<section id="ai-evidence" class="section">').insertAfter('#d-reason-box');evidence($('#ai-evidence').empty(),it);},
+  S.catalogAI={summary:summary,detail:function(it){if(!$('#ai-evidence').length)$('<section id="ai-evidence" class="section">').appendTo('#d-reason-box');evidence($('#ai-evidence').empty(),it);},
     readonly:evidence,clear:function(){drafts={};},snapshot:function(){return drafts;},restore:function(x){drafts=x || {};},hasDraft:function(){return Object.keys(drafts).some(function(k){return !!drafts[k];});}};
 })(jQuery,window.SafeT);

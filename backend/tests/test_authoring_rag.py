@@ -43,7 +43,7 @@ def test_document_evidence_roundtrip_and_input_grade_survive_save(client,rag_flo
     h,p=rag_flow;doc=create(client,rag_flow);no=doc['eval_no']
     assert doc['assessment_mode']=='input_based'
     item=doc['items'][0]
-    assert item['signal']=='Y' and item['curr']==[] and not item['none']
+    assert item['signal']=='Y' and len(item['curr'])==3 and not any(a['checked'] for a in item['curr']) and not item['none']
     assert item['document_evidence'][0]['source_evidence'][0]['source_id']=='SYNTHETIC-1'
     stored=copy.deepcopy(item['authoring'])
     change=edits(doc);change['items'][0]['plans'][0]['checked']=True
@@ -232,9 +232,9 @@ def test_client_cannot_overwrite_current_or_document_evidence(client,rag_flow):
     for field,value in [('document_evidence',[]),('authoring',{}),('signal','G')]:
         body=edits(doc);body['items'][0][field]=value
         assert client.put(f'/evals/{no}',headers=h,json=body).status_code==422
-    body=edits(doc);body['items'][0]['none']=True
+    body=edits(doc);body['items'][0]['curr'][0]['text']='unsupported'
     denied=client.put(f'/evals/{no}',headers=h,json=body)
-    assert denied.status_code==400 and denied.json()['detail']['code']=='AUTHORING_CURRENT_IMMUTABLE'
+    assert denied.status_code==400 and denied.json()['detail']['code']=='INVALID_ACTION'
     assert client.get(f'/evals/{no}',headers=h).json()==doc
 
 
