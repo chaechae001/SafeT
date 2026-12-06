@@ -450,12 +450,23 @@ def test_equipment_fryer_law_uses_report_without_changing_machine_identity(monke
     for text, voice, expected in (
         ("튀김기 기름에 불이 붙었어요", "", ["제243조제2항"]),
         ("", "튀김유에 불이 났어요", ["제243조제2항"]),
+        ("튀김기 기름에 불이 붙었는데 바로 껐어요", "", ["제243조제2항"]),
+        ("", "튀김유에 불이 났는데 즉시 진화했습니다", ["제243조제2항"]),
+        ("훈련 예시: 튀김기 기름에 불이 붙었어요", "", []),
+        ("", "만약 튀김기 기름에 불이 붙었는데 바로 껐어요", []),
+        ("가정: 튀김기 기름에 불이 붙었어요", "", []),
+        ("튀김기 기름에 불이 붙지 않았어요", "", []),
+        ("튀김기 기름에 불이 붙었는데 바로 껐다는 훈련 예시입니다", "", []),
         ("", "", []),
         ("튀김기에 기름이 튀었어요", "", []),
         ("튀김기 기름에 불이 붙은 적이 없어요", "", []),
         ("튀김기 기름을 바꿨어요. 오븐에서 불이 났어요", "", []),
     ):
         result = engine.analyze(text, voice, machines=["튀김기"])
+        if not expected and any(marker in text + voice for marker in ("훈련", "가정", "만약", "않", "없어요")):
+            assert not any(law["locator"] == "제243조제2항"
+                           for unit in result["units"] for risk in unit["risks"]
+                           for law in risk["law_candidates"])
         machine = next(u for u in result["units"] if u["source"] == "MACHINE")
         hit = next(r for r in machine["risks"] if r["scenario"]["scenario_id"] == "FRY")
         assert hit["card_id"] == first_fryer_card

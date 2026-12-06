@@ -122,15 +122,40 @@ DEFINITION_ONLY = {"law:02@20260302:art132:p1", "law:02@20260302:art132:p2"}
 FRYER_FIRE_REPORT = re.compile(
     r"(?:튀김기(?:의|에\s*있는)?\s*(?:식용유|기름)|튀김유)(?:에서|에|가|이)?\s*"
     r"(?:불이?\s*(?:붙었|났)|화재가?\s*발생했|발화했)"
+    # A completed response may follow the ignition in the same report.
+    r"(?:는데[,]?\s*(?:(?:바로|즉시|곧바로)\s*)?(?:불(?:을)?\s*)?(?:껐|진화했))?"
     r"(?:어요|습니다|다|음)?[.!。\s]*$"
 )
 
 
-def reported_fryer_fire(units):
+# Explicit non-incident framing applies to the whole input sentence, including
+# clauses split by the tokenizer. Avoid treating a word such as 가정용 as 가정.
+NON_INCIDENT_FIRE = re.compile(
+    r"훈련|모의\s*(?:상황|화재|실습)|시뮬레이션|예시|예문|만약|가령|"
+    r"가정(?:하|한|해|했|입|이라|이면|\s*[:：]|(?=\s|$))|"
+    r"(?:불.{0,6}붙은|화재가?\s*발생한)\s*적[이은]?\s*없|"
+    r"(?:붙|나|발화하|발생하)지\s*않"
+)
+
+
+def non_incident_fryer_fire(sentence):
+    return (re.search(r"튀김기|튀김유", sentence) and re.search(r"불|화재|발화", sentence)
+            and (NON_INCIDENT_FIRE.search(sentence)
+                 or re.search(r"붙으면|붙을\s*(?:경우|수)|난다면|난다고\s*가정", sentence)))
+
+
+def fryer_fire_evidence(units):
+    # An actual report takes precedence over an unrelated drill in another unit.
+    withheld = ""
     for unit in units:
-        if unit["source"] in ("TEXT", "VOICE") and FRYER_FIRE_REPORT.search(unit["text"]):
-            return unit["text"]
-    return ""
+        sentence = unit.get("from_text") or unit["text"]
+        if unit["source"] not in ("TEXT", "VOICE"):
+            continue
+        if non_incident_fryer_fire(sentence):
+            withheld = sentence
+        elif FRYER_FIRE_REPORT.search(sentence):
+            return sentence
+    return withheld
 
 
 def applicable_candidates(candidates, input_text):
@@ -139,7 +164,9 @@ def applicable_candidates(candidates, input_text):
     denied = set()
     if not object_fall_context(input_text):
         denied.add("falling_work_object")
-    if re.search(r"(?:불.{0,5}붙은|화재가? 발생한) 적이? 없|발화하지 않", input_text):
+    if non_incident_fryer_fire(input_text):
+        denied.add("suitable_extinguishing_equipment")
+    if NON_INCIDENT_FIRE.search(input_text) or non_incident_fryer_fire(input_text):
         denied.add("fryer_oil_fire")
     if re.search(r"손.{0,5}(?:넣지 않|안 넣)|가동하지 않", input_text):
         denied.add("dough_mixer_in_motion")
