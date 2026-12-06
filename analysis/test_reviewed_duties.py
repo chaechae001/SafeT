@@ -1,0 +1,45 @@
+import json
+import unittest
+from pathlib import Path
+
+from ai.law_direct_duties import apply_reviewed_duties, reviewed_paragraphs
+from ai.risk_law_search.cards import load_cards
+from ai.risk_law_search.laws import load_laws
+from analysis.audit_law_mapping import REVIEW
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ReviewedDutyTests(unittest.TestCase):
+    def test_published_rows_match_reviewed_source(self):
+        units = load_laws(ROOT / "docs/chroma")[1]
+        cards = load_cards(ROOT / "docs/chroma/risk_card_data.md")[0]
+        bundle = json.loads((ROOT / "contracts/cards_law_mapping_v2.json").read_text(encoding="utf8"))
+        snapshot = json.dumps(bundle, sort_keys=True)
+        apply_reviewed_duties(bundle, cards, units)
+        self.assertEqual(json.dumps(bundle, sort_keys=True), snapshot)
+        for card_id, paragraph in REVIEW.items():
+            first = bundle["cards"][card_id]["candidates"][0]
+            self.assertEqual(first["id"], "law:02@20260302:" + paragraph)
+            self.assertEqual(first["source"], "reviewed_duty")
+            self.assertIsNone(first["score"])
+            self.assertTrue(first["summary"])
+        for row in bundle["cards"].values():
+            self.assertLessEqual(len(row["candidates"]), 3)
+            self.assertEqual(len({c["id"] for c in row["candidates"]}), len(row["candidates"]))
+
+    def test_nearby_unrelated_activities(self):
+        for title, text in [
+            ("이륜차 배달", "빗길 도로에서 미끄러짐"),
+            ("소형화물용 엘리베이터 점검", "수리하려고 사람이 탑승해 이동"),
+            ("운반구 문 끼임", "덤웨이터 출입문에 손이 끼임"),
+            ("조리실 세척", "바닥에 놓인 용기를 옮기다 손을 베임"),
+            ("후드 청소", "후드를 청소하다 발판에서 떨어짐"),
+            ("중량물 운반", "바닥 물기에 미끄러지거나 허리를 다칠 위험"),
+        ]:
+            with self.subTest(title=title):
+                self.assertEqual(list(reviewed_paragraphs(dict(title=title, text=text))), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

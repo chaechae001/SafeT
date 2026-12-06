@@ -151,6 +151,8 @@ def main():
     out=dict(source_only=a.source_only, version=2,as_of=a.as_of,supplement_hash=(hashlib.sha256(supplement.read_bytes()).hexdigest() if supplement.exists() else None),source_hashes=[d["sha256"] for d in docs],card_hash=meta["sha256"],threshold=a.threshold,cards=results)
     from ai.law_scope import apply_scope
     apply_scope(out, cards)
+    from ai.law_direct_duties import apply_reviewed_duties
+    apply_reviewed_duties(out, cards, units)
     tmp=a.out.with_suffix(".tmp")
     tmp.write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf8")
     os.replace(tmp,a.out)

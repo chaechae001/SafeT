@@ -136,8 +136,17 @@
       "candidates": []
     },
     "FOOD-05-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
     },
     "FOOD-05-C2": {
       "status": "NO_LAW",
@@ -150,7 +159,9 @@
           "id": "law:02@20260302:art3:p1",
           "article_title": "전도의 방지",
           "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
-          "score": 1.0354218482971191
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
         }
       ]
     },
@@ -158,10 +169,12 @@
       "status": "MATCH",
       "candidates": [
         {
-          "id": "law:02@20260302:art249:p0",
-          "article_title": "건축물의 구조",
-          "summary": "바닥은 물이 고이지 아니하는 구조로 할 것",
-          "score": 0.21904662251472473
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
         }
       ]
     },
@@ -225,8 +238,17 @@
       ]
     },
     "FOOD-07-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art86:p6",
+          "article_title": "탑승의 제한",
+          "summary": "⑥ 사업주는 소형화물용 엘리베이터에 근로자를 탑승시켜서는 아니 된다. 다만, 소형화물용 엘리베이터의 수리ㆍ조정 및 점검 등의 작업을 하는 경우에는 그러하지 아니하다.<개정 2019. 4. 19.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "dumbwaiter_passenger"
+        }
+      ]
     },
     "FOOD-07-C2": {
       "status": "NO_LAW",
@@ -256,8 +278,17 @@
       "candidates": []
     },
     "FOOD-08-C2": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다. 다만, 덮개가 설치되어 있는 등 기계의 구조상 근로자가 위험해질 우려가 없는 경우에는 그렇지 않다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "powered_machine_cleaning"
+        }
+      ]
     },
     "FOOD-08-H1": {
       "status": "MATCH",
@@ -273,6 +304,14 @@
     "FOOD-08-H2": {
       "status": "MATCH",
       "candidates": [
+        {
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다. 다만, 덮개가 설치되어 있는 등 기계의 구조상 근로자가 위험해질 우려가 없는 경우에는 그렇지 않다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "powered_machine_cleaning"
+        },
         {
           "id": "law:02@20260302:art92:p2",
           "article_title": "정비 등의 작업 시의 운전정지 등",
@@ -443,8 +482,17 @@
       ]
     },
     "OPS-03-H1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
     },
     "OPS-03-H2": {
       "status": "NO_LAW",
@@ -584,8 +632,17 @@
       ]
     },
     "OPS-07-H1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
     },
     "OPS-07-H2": {
       "status": "NO_LAW",
@@ -613,8 +670,17 @@
       ]
     },
     "OPS-09-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
     },
     "OPS-10-C1": {
       "status": "NO_LAW",
@@ -625,8 +691,17 @@
       "candidates": []
     },
     "OPS-14-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다. 다만, 덮개가 설치되어 있는 등 기계의 구조상 근로자가 위험해질 우려가 없는 경우에는 그렇지 않다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "powered_machine_cleaning"
+        }
+      ]
     },
     "OPS-15-C1": {
       "status": "NO_LAW",
@@ -696,8 +771,17 @@
       "candidates": []
     },
     "EDU-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
     },
     "EDU-C2": {
       "status": "NO_LAW",
@@ -716,8 +800,17 @@
       "candidates": []
     },
     "EDU-H02": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art3:p1",
+          "article_title": "전도의 방지",
+          "summary": "제3조(전도의 방지) ① 사업주는 근로자가 작업장에서 넘어지거나 미끄러지는 등의 위험이 없도록 작업장 바닥 등을 안전하고 청결한 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "wet_workplace_floor"
+        }
+      ]
     },
     "EDU-H03": {
       "status": "NO_LAW",
@@ -768,10 +861,12 @@
       "status": "MATCH",
       "candidates": [
         {
-          "id": "law:02@20260302:art111:p0",
-          "article_title": "운전의 정지",
-          "summary": "제111조(운전의 정지) 사업주는 원심기 또는 분쇄기등으로부터 내용물을 꺼내거나 원심기 또는 분쇄기등의 정비ㆍ청소ㆍ검사ㆍ수리 또는 그 밖에 이와 유사한 작업을 하는 경우에 그 기계의 운전을 정지하여야 한다.",
-          "score": 2.5561070442199707
+          "id": "law:02@20260302:art92:p1",
+          "article_title": "정비 등의 작업 시의 운전정지 등",
+          "summary": "제92조(정비 등의 작업 시의 운전정지 등) ① 사업주는 동력으로 작동되는 기계의 정비ㆍ청소ㆍ급유ㆍ검사ㆍ수리ㆍ교체 또는 조정 작업 또는 그 밖에 이와 유사한 작업을 할 때에 근로자가 위험해질 우려가 있으면 해당 기계의 운전을 정지하여야 한다. 다만, 덮개가 설치되어 있는 등 기계의 구조상 근로자가 위험해질 우려가 없는 경우에는 그렇지 않다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "powered_machine_cleaning"
         }
       ]
     },
@@ -798,5 +893,6 @@
       ]
     }
   },
-  "scope_policy": "direct-duty-v1"
+  "scope_policy": "direct-duty-v1",
+  "reviewed_duty_version": 1
 }
