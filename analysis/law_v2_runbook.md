@@ -1,5 +1,7 @@
 # 로컬 법령 매칭 v2 검증
 
+[14문항 재검토와 화면 변경](results/law-v2-error-review/README.md)
+
 [9장 수정 후 33문항 결과 및 팀 작업 기준](results/law-v2-reviewed/README.md)
 
 저장소 루트에서 실행한다. 기준일과 카드 검색 모드, 토크나이저, 법령 원본은 양쪽 서버에서 동일하게 고정한다. 2026-11-26은 로컬 시연 설정이다. 발표 수치 재현에는 발표 당시에 사용한 설정이 필요하다.
@@ -27,7 +29,7 @@ py -3.11 analysis/evaluate_v2.py contracts/eval_gold_v2.json --v1 http://127.0.0
 
 ## 사용자 수정
 
-로컬 개발 DB에 backend/migrations/law_feedback_logs_v2.sql을 먼저 적용한다. 작성 중인 평가표의 위험 상세에서 ‘추천 법령 · 원문 검색’을 누른다. 추천 선택과 원문 검색은 정식 조문 ID, 직접 입력은 manual_text를 보내며 세 요청 모두 현재 revision을 요구한다. 직접 입력 창의 기존 전체 저장 경로도 같은 이력 테이블에 남긴다. 확정본은 읽기 전용이다.
+로컬 개발 DB에 backend/migrations/law_feedback_logs_v2.sql을 먼저 적용한다. 작성 중인 평가표의 위험 상세에서 관련 근거 → 관련 법령 직접 입력·수정을 누른다. 직접 입력은 manual_text와 현재 revision을 보낸다. 직접 입력 창의 기존 전체 저장 경로도 같은 이력 테이블에 남긴다. 확정본은 읽기 전용이다.
 
 ## 12월 6일 로컬 A 평가표 재현
 

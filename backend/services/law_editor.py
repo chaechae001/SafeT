@@ -21,21 +21,6 @@ def view(u):
     return {k:u[k] for k in ("id","law_name","locator","article_title","quote","effective_from")}
 
 
-def search(query, as_of):
-    tokens=query.casefold().split()
-    if not tokens:
-        return []
-    hits=[]
-    for u in corpus().values():
-        if u["effective_from"] and u["effective_from"]>as_of:
-            continue
-        title=" ".join((u["law_name"],u["locator"],u["article_title"])).casefold()
-        if all(t in title or t in u["quote"].casefold() for t in tokens):
-            hits.append((sum(t in title for t in tokens),u))
-    hits.sort(key=lambda x:-x[0])
-    return [view(u) for _,u in hits[:20]]
-
-
 @lru_cache(maxsize=2)
 def _draft_mapping(path, modified_ns):
     from ai.risk_law_search.cards import load_cards
@@ -73,7 +58,8 @@ def add_draft_recommendations(item, eval_date):
     if row is None:
         return
     candidates = []
-    for candidate in row["candidates"]:
+    from ai.law_direct_duties import applicable_candidates
+    for candidate in applicable_candidates(row["candidates"], card.get("input_text") or ""):
         unit = corpus()[candidate["id"]]
         if (not card.get("low_confidence") and
                 not Engine.vehicle_scope_mismatch(unit["article_title"], card.get("input_text") or "")):

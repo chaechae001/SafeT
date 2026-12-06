@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from ai.law_direct_duties import apply_reviewed_duties, reviewed_paragraphs
+from ai.law_direct_duties import applicable_candidates, apply_reviewed_duties, reviewed_paragraphs
 from ai.risk_law_search.cards import load_cards
 from ai.risk_law_search.laws import load_laws
 from analysis.audit_law_mapping import REVIEW
@@ -27,6 +27,13 @@ class ReviewedDutyTests(unittest.TestCase):
         for row in bundle["cards"].values():
             self.assertLessEqual(len(row["candidates"]), 3)
             self.assertEqual(len({c["id"] for c in row["candidates"]}), len(row["candidates"]))
+
+    def test_hood_circumstances_remain_separate(self):
+        fall = {"rule": "elevated_cleaning", "id": "law:02@20260302:art42:p1"}
+        hood = {"id": "law:02@20260302:art72:p0"}
+        self.assertEqual(applicable_candidates([fall, hood], "조리대에 올라가 후드를 청소"), [fall])
+        self.assertEqual(applicable_candidates([fall, hood], "연기가 잘 빠지지 않음"), [hood])
+        self.assertEqual(applicable_candidates([fall, hood], "발판에서 떨어질 위험과 연기"), [fall, hood])
 
     def test_nearby_unrelated_activities(self):
         for title, text in [

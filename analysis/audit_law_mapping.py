@@ -6,6 +6,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from ai.law_direct_duties import applicable_candidates
 from ai.risk_law_search.cards import load_cards
 from ai.risk_law_search.laws import load_laws
 
@@ -56,7 +57,8 @@ def main():
         gold = question["laws"]
         before = [risk["a_law"]] if risk.get("a_law") else []
         after = []
-        for candidate in mapping[card]["candidates"] if card else []:
+        entries = applicable_candidates(mapping[card]["candidates"], risk["unit"]) if card else []
+        for candidate in entries:
             unit = laws[candidate["id"]]
             after.append(unit["doc_no"] + ":" + unit["article"])
         group = "정답 있음" if "a_hit" in case else "근거 불분명" if "a_attached" in case else "제외"

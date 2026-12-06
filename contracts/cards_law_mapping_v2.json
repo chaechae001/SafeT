@@ -124,12 +124,38 @@
       "candidates": []
     },
     "FOOD-04-H1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art243:p2",
+          "article_title": "소화설비",
+          "summary": "② 제1항의 소화설비는 건축물등의 규모ㆍ넓이 및 취급하는 물질의 종류 등에 따라 예상되는 폭발이나 화재를 예방하기에 적합하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "suitable_extinguishing_equipment"
+        },
+        {
+          "id": "law:02@20260302:art243:p1",
+          "article_title": "소화설비",
+          "summary": "제243조(소화설비) ① 사업주는 건축물, 별표 7의 화학설비 또는 제5절의 위험물 건조설비가 있는 장소, 그 밖에 위험물이 아닌 인화성 유류 등 폭발이나 화재의 원인이 될 우려가 있는 물질을 취급하는 장소(이하 이 조에서 “건축물등”이라 한다)에는 소화설비를 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "extinguishing_equipment"
+        }
+      ]
     },
     "FOOD-04-H2": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art232:p1",
+          "article_title": "폭발 또는 화재 등의 예방",
+          "summary": "제232조(폭발 또는 화재 등의 예방) ① 사업주는 인화성 액체의 증기, 인화성 가스 또는 인화성 고체가 존재하여 폭발이나 화재가 발생할 우려가 있는 장소에서 해당 증기ㆍ가스 또는 분진에 의한 폭발 또는 화재를 예방하기 위해 환풍기, 배풍기(排風機) 등 환기장치를 적절하게 설치해야 한다.<개정 2021. 5. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "flammable_gas_explosion"
+        }
+      ]
     },
     "FOOD-04-H3": {
       "status": "NO_LAW",
@@ -149,8 +175,17 @@
       ]
     },
     "FOOD-05-C2": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art22:p1",
+          "article_title": "통로의 설치",
+          "summary": "제22조(통로의 설치) ① 사업주는 작업장으로 통하는 장소 또는 작업장 내에 근로자가 사용할 안전한 통로를 설치하고 항상 사용할 수 있는 상태로 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "obstructed_passage"
+        }
+      ]
     },
     "FOOD-05-H1": {
       "status": "MATCH",
@@ -567,6 +602,14 @@
       "status": "MATCH",
       "candidates": [
         {
+          "id": "law:02@20260302:art232:p1",
+          "article_title": "폭발 또는 화재 등의 예방",
+          "summary": "제232조(폭발 또는 화재 등의 예방) ① 사업주는 인화성 액체의 증기, 인화성 가스 또는 인화성 고체가 존재하여 폭발이나 화재가 발생할 우려가 있는 장소에서 해당 증기ㆍ가스 또는 분진에 의한 폭발 또는 화재를 예방하기 위해 환풍기, 배풍기(排風機) 등 환기장치를 적절하게 설치해야 한다.<개정 2021. 5. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "flammable_gas_explosion"
+        },
+        {
           "id": "law:02@20260302:art232:p2",
           "article_title": "폭발 또는 화재 등의 예방",
           "summary": "② 사업주는 제1항에 따른 증기나 가스에 의한 폭발이나 화재를 미리 감지하기 위하여 가스 검지 및 경보 성능을 갖춘 가스 검지 및 경보 장치를 설치해야 한다.",
@@ -704,12 +747,30 @@
       ]
     },
     "OPS-15-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art663:p0",
+          "article_title": "중량물의 제한",
+          "summary": "제663조(중량물의 제한) 사업주는 근로자가 중량물을 인력으로 들어올리는 작업을 하는 경우에 과도한 무게로 인하여 근로자의 목ㆍ허리 등 근골격계에 무리한 부담을 주지 않도록 최대한 노력해야 한다.<개정 2024. 6. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "heavy_manual_lifting"
+        }
+      ]
     },
     "OPS-16-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art232:p1",
+          "article_title": "폭발 또는 화재 등의 예방",
+          "summary": "제232조(폭발 또는 화재 등의 예방) ① 사업주는 인화성 액체의 증기, 인화성 가스 또는 인화성 고체가 존재하여 폭발이나 화재가 발생할 우려가 있는 장소에서 해당 증기ㆍ가스 또는 분진에 의한 폭발 또는 화재를 예방하기 위해 환풍기, 배풍기(排風機) 등 환기장치를 적절하게 설치해야 한다.<개정 2021. 5. 28.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "flammable_gas_explosion"
+        }
+      ]
     },
     "OPS-17-C1": {
       "status": "NO_LAW",
@@ -718,6 +779,14 @@
     "OPS-18-C1": {
       "status": "MATCH",
       "candidates": [
+        {
+          "id": "law:02@20260302:art42:p1",
+          "article_title": "추락의 방지",
+          "summary": "제42조(추락의 방지) ① 사업주는 근로자가 추락하거나 넘어질 위험이 있는 장소[작업발판의 끝ㆍ개구부(開口部) 등을 제외한다]또는 기계ㆍ설비ㆍ선박블록 등에서 작업을 할 때에 근로자가 위험해질 우려가 있는 경우 비계(飛階)를 조립하는 등의 방법으로 작업발판을 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "elevated_cleaning"
+        },
         {
           "id": "law:02@20260302:art72:p0",
           "article_title": "후드",
@@ -894,5 +963,5 @@
     }
   },
   "scope_policy": "direct-duty-v1",
-  "reviewed_duty_version": 1
+  "reviewed_duty_version": 2
 }

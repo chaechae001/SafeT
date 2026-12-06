@@ -83,6 +83,7 @@
               <h2 class="modal__title" id="confirm-title">평가표 확정</h2>
             </div>
             <div class="modal__body">
+              <div id="confirm-work-reviews"></div>
               <p id="confirm-desc">평가표 확정하시면 수정하시지 못합니다.<br>확정하시겠습니까?</p>
             </div>
             <div class="modal__foot">
@@ -158,13 +159,8 @@
 
 
             <dialog id="law-editor" aria-labelledby="law-edit-title">
-              <h3 id="law-edit-title">관련 법령 선택·수정</h3>
-              <p class="hint">추천 조문과 적용 조건을 확인한 뒤 선택해 주세요.</p>
-              <div id="law-recommendations"></div>
-              <label for="law-query">법령명·조항 검색</label>
-              <input class="input" id="law-query" maxlength="120">
-              <button type="button" class="btn" id="law-search">검색</button>
-              <div id="law-found" aria-live="polite"></div>
+              <h3 id="law-edit-title">관련 법령 직접 입력·수정</h3>
+              <p class="hint">평가표에 표시할 법령명과 조항을 입력해 주세요. 비워서 저장하면 기본 근거를 사용합니다.</p>
               <label for="law-custom">직접 입력</label>
               <input class="input" id="law-custom" maxlength="200">
               <button type="button" class="btn btn--primary" id="law-apply">직접 입력 저장</button>

@@ -34,8 +34,7 @@ def remove(eval_no:int,dtl_no:int,body:RemoveRisk,user:dict=Depends(current_user
 def pending_rows(eval_no:int,body:PendingReview,user:dict=Depends(current_user),db:Session=Depends(get_db)):
     return service.review_pending(db,user['email'],eval_no,body)
 
-from datetime import date
-from fastapi import Query, HTTPException
+from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from services import law_editor
 from schemas.catalog_ai import RiskAnswers
@@ -45,11 +44,6 @@ class LawEdit(BaseModel):
     revision: int = Field(ge=0)
     law_id: str | None = Field(default=None, max_length=255)
     manual_text: str | None = Field(default=None, max_length=200)
-
-
-@router.get("/api/laws/search")
-def search_laws(q:str=Query(min_length=1,max_length=120), as_of:date|None=None, user:dict=Depends(current_user)):
-    return {"results":law_editor.search(q,(as_of or date.today()).isoformat())}
 
 
 @router.patch("/api/assessments/{assessment_id}/items/{item_id}/law")

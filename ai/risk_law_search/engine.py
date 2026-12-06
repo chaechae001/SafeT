@@ -602,7 +602,9 @@ class Engine:
                                                     if topic["candidates"] else topic["note"]))
                 if self.precomputed is not None:
                     candidates = []
-                    for entry in ([] if low else self.precomputed[c["id"]]["candidates"][:3]):
+                    from ai.law_direct_duties import applicable_candidates
+                    entries = applicable_candidates(self.precomputed[c["id"]]["candidates"], u["text"])
+                    for entry in ([] if low else entries[:3]):
                         law = self.law_view(entry["id"], entry["score"])
                         if not self.vehicle_scope_mismatch(law["article_title"], u["text"]):
                             candidates.append(dict(law, summary=entry["summary"]))

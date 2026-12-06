@@ -348,7 +348,6 @@
   }
 
   /** 관련 근거(법적 기준). 위험요인·법령 검색 후보(risk_law.law.candidate) 또는 저장된 법령(it.law) */
-  var lawRequest = 0;
   function saveLaw(body) {
     var dialog = document.getElementById('law-editor');
     if (busy || !dialog.open) return;
@@ -367,33 +366,15 @@
       .fail(function(e){ $('#law-message').text(e.message || '저장하지 못했어요. 새로고침 후 다시 시도해 주세요.'); })
       .always(function(){ busy=false; $('#law-editor button').prop('disabled',false); });
   }
-  function showLaws(box, laws) {
-    box.empty();
-    if (!laws.length) box.text('확인된 후보가 없습니다.');
-    laws.forEach(function(law){
-      var label=[law.law_name,law.locator,law.article_title].filter(Boolean).join(' ');
-      var row=$('<div>').appendTo(box);
-      $('<button type="button" class="btn">').text(label).on('click',function(){saveLaw({law_id:law.id});}).appendTo(row);
-      $('<p class="hint">').text(law.summary || law.quote).appendTo(row);
-    });
-  }
   $(document).on('click','#law-edit-open',function(){
-    if(busy)return;
-    var it=cur(), ref=it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law) || {};
-    ++lawRequest;
-    showLaws($('#law-recommendations'),ref.candidates || (ref.candidate?[ref.candidate]:[]));
-    $('#law-custom').val(it.manual_law||''); $('#law-query').val(''); $('#law-message,#law-found').empty();
+    if (busy) return;
+    $('#law-custom').val(cur().manual_law || '');
+    $('#law-message').empty();
     SafeT.closeModal(true);
     document.getElementById('law-editor').showModal();
+    $('#law-custom').trigger('focus');
   }).on('click','#law-close',function(){ document.getElementById('law-editor').close(); })
-    .on('click','#law-apply',function(){saveLaw({manual_text:$('#law-custom').val().trim()});})
-    .on('click','#law-search',function(){
-      var q=$('#law-query').val().trim(), seq=++lawRequest;
-      if(!q){$('#law-found').text('검색어를 입력해 주세요.');return;}
-      SafeT.api.get('/api/laws/search?q='+encodeURIComponent(q)+'&as_of='+encodeURIComponent(evaluation.eval_dt))
-        .done(function(data){if(seq===lawRequest)showLaws($('#law-found'),data.results);})
-        .fail(function(){if(seq===lawRequest)$('#law-found').text('법령 검색을 다시 시도해 주세요.');});
-    });
+    .on('click','#law-apply',function(){saveLaw({manual_text:$('#law-custom').val().trim()});});
   function lawOf(it) {
     var selected = it.selected_law;
     if (selected && it.manual_law) return {name:selected.law_name, locator:selected.locator, title:selected.article_title,
@@ -429,7 +410,7 @@
       if (l.status) $('<p class="hint">').text(l.status + (l.from ? ' · 시행 ' + l.from : '')).appendTo($b);
       if (!l.manual) $('<a class="btn btn--block" target="_blank" rel="noopener">').attr('href', lawUrl(l)).text('법령 원문 보기 (국가법령정보센터)').appendTo($b);
     }
-    $('<button type="button" class="btn btn--block" id="law-edit-open">추천 법령 선택 · 검색 · 직접 수정</button>').appendTo($b);
+    $('<button type="button" class="btn btn--block" id="law-edit-open">관련 법령 직접 입력·수정</button>').appendTo($b);
     SafeT.openModal('law-modal');
   }
 
@@ -503,6 +484,7 @@
     var head = $('<div class="proj-card__head">').appendTo($p);
     $('<h3 class="proj-card__title">예상 위험도 분석</h3>').appendTo(head);
     if (it.assessment_mode === 'input_based') {
+      var help = $('<button type="button" class="proj-card__info" aria-label="예상 위험도 계산 설명" aria-controls="d-projection-help" aria-expanded="false">?</button>').appendTo(head);
       if (it.judged && it.after && it.after !== 'N') {   // 2026-11-25: 입력 기반도 개선대책 반영 예상 위험도(1.2)
         $('<div class="proj-card__row">').append(
           $('<span class="proj-card__side">').append($('<span class="proj-card__label">').text('현재'), lightEl(it.signal || 'N'), $('<b class="proj-card__grade">').attr('data-signal', it.signal || 'N').text(GRADE_NAME[it.signal || 'N'])),
@@ -510,6 +492,14 @@
           $('<span class="proj-card__side">').append($('<span class="proj-card__label">').text('개선 후 예상'), lightEl(it.after), $('<b class="proj-card__grade">').attr('data-signal', it.after).text(GRADE_NAME[it.after]))).appendTo($p);
       }
       $('<p class="proj-card__muted">').text(it.judged ? '현재 위험도에 더해, 선택한 개선대책이 모두 이행된다고 가정해 예상 위험도를 계산합니다.' : '개선대책을 고르고 저장하면 예상 위험도를 계산해요.').appendTo($p);
+      var explanation = $('<div id="d-projection-help" class="proj-card__detail" hidden>').appendTo($p);
+      $('<p>').text('현재 등급은 확인한 안전조치를 기준으로 계산합니다. 개선 후 등급은 선택한 대책까지 모두 실시한다고 가정한 값입니다.').appendTo(explanation);
+      $('<p>').text('개선대책을 선택해도 남은 위험에 따라 등급이 같을 수 있습니다. 조치를 바꾸면 입력 내역을 저장해 다시 계산해 주세요.').appendTo(explanation);
+      help.on('click', function () {
+        var expand = explanation.prop('hidden');
+        explanation.prop('hidden', !expand);
+        help.attr('aria-expanded', String(expand));
+      });
       return;
     }
     var pr = it.catalog.projected_result, controls = it.catalog.scenario && it.catalog.scenario.controls;
@@ -615,13 +605,6 @@
     renderLaw(it);
 
     if(SafeT.catalogAI)SafeT.catalogAI.detail(it);
-    $('#d-work-review').remove();
-    if(it.authoring){
-      var reviewLabel=$('<label id="d-work-review">').insertBefore('#d-curr-list');
-      $('<input type="checkbox" class="work-review">').prop('checked',!!it.work_reviewed).appendTo(reviewLabel)
-        .on('change',function(){it.work_reviewed=this.checked;dirty=true;});
-      reviewLabel.append(' 실제 작업과 입력 근거를 확인했습니다.');
-    }
     renderChecks($('#d-curr-list'), it.curr, 'curr', it);
     $('[data-add="curr"]').prop('hidden',it.assessment_mode==='input_based');
 
@@ -1106,7 +1089,25 @@
           return;
         }
       }
-      $('#btn-confirm-ok').prop('disabled', false);
+      var reviews = $('#confirm-work-reviews').empty();
+      var reviewItems = items.filter(function (it) { return !!it.authoring; });
+      function updateConfirm() {
+        $('#btn-confirm-ok').prop('disabled', reviewItems.some(function (it) { return !it.work_reviewed; }));
+      }
+      if (reviewItems.length) $('<p>').text('항목별로 실제 작업과 입력 근거를 확인해 주세요.').appendTo(reviews);
+      reviewItems.forEach(function (it) {
+        var section = $('<div class="section">').appendTo(reviews);
+        $('<b>').text(it.job + ' · ' + it.title).appendTo(section);
+        var row = it.authoring.row || {};
+        var evidence = (row.evidence || []).map(function (entry) { return entry.statement; }).filter(Boolean);
+        if (!evidence.length && it.authoring.search_card) evidence.push(it.authoring.search_card.input_text);
+        $('<p class="hint">').text(evidence.filter(Boolean).join(' · ') || '연결된 입력 문장 없음 · 현장 작업과 대조해 주세요.').appendTo(section);
+        var btn = $('<button type="button" class="btn">').appendTo(section);
+        function label() { btn.attr('aria-pressed', String(!!it.work_reviewed)).text(it.work_reviewed ? '확인 완료' : '이 작업 확인'); }
+        btn.on('click', function () { it.work_reviewed = !it.work_reviewed; dirty = true; label(); updateConfirm(); });
+        label();
+      });
+      updateConfirm();
     });
 
     $('#btn-confirm-ok').on('click', function () {

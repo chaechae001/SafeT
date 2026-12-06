@@ -20,6 +20,20 @@ def reviewed_paragraphs(card):
             and not re.search(r"수리|조정|점검", narrative)):
         yield "dumbwaiter_passenger", "art86:p6"
 
+    if "통로" in title and "장애물" in title and re.search(r"걸려|넘어", narrative):
+        yield "obstructed_passage", "art22:p1"
+    if "가스" in title and re.search(r"누출", narrative) and "폭발" in title:
+        yield "flammable_gas_explosion", "art232:p1"
+    if re.search(r"딛고|올라서|올라가", title) and "청소" in title and "떨어" in narrative:
+        yield "elevated_cleaning", "art42:p1"
+    if ("혼자" in title and re.search(r"들어|옮기", title)
+            and "중량물" in narrative and re.search(r"허리|어깨", narrative)):
+        yield "heavy_manual_lifting", "art663:p0"
+    if "소화기" in title and "미비치" in title and "식용유" in narrative:
+        # Suitability of extinguishing equipment; this provision does not specify a K rating.
+        yield "suitable_extinguishing_equipment", "art243:p2"
+        yield "extinguishing_equipment", "art243:p1"
+
 
 def apply_reviewed_duties(bundle, cards, units):
     """Merge applicable official paragraphs into the precomputed shortlist, preserving alternatives."""
@@ -52,5 +66,17 @@ def apply_reviewed_duties(bundle, cards, units):
                 if candidate["id"] not in ids and (not required or any(t in narrative for t in required)):
                     alternatives.append(candidate)
             row.update(status="MATCH", candidates=(direct + alternatives)[:3])
-    bundle["reviewed_duty_version"] = 1
+    bundle["reviewed_duty_version"] = 2
     return bundle
+
+def applicable_candidates(candidates, input_text):
+    """Separate fall exposure from ventilation failure on a combined hood card."""
+    if not any(c.get("rule") == "elevated_cleaning" for c in candidates):
+        return candidates
+    fall_work = re.search(r"올라|딛고|발판|추락|떨어|높은 곳|높은곳", input_text)
+    air_problem = re.search(r"연기|조리흄|환기|배기 불량", input_text)
+    if air_problem and not fall_work:
+        return [c for c in candidates if c.get("rule") != "elevated_cleaning"]
+    if fall_work and not air_problem:
+        return [c for c in candidates if c["id"] != "law:02@20260302:art72:p0"]
+    return candidates
