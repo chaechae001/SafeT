@@ -69,8 +69,17 @@ def test_analysis_rechecks_concurrent_change(client, ai_flow, monkeypatch, opera
         assert c.execute(text('SELECT COUNT(*) FROM eval_dtl WHERE eval_no=:n'),{'n':no}).scalar()==1
     if change!='delete':
         fresh=client.get(f'/evals/{no}',headers=h).json()
-        assert fresh['items']==doc['items']
-        if change=='save':assert fresh['eval_nm']=='동시 수정 보존'
+        assert doc['items'][0]['signal'] == 'N'
+        assert doc['items'][0]['preview_signal'] == 'Y'  # FRY with no credited controls
+        if change == 'confirm':
+            assert fresh['eval_status'] == 'C'
+            expected = dict(doc['items'][0])
+            del expected['preview_signal']
+            assert fresh['items'] == [expected]
+        else:
+            assert fresh['eval_status'] == 'W'
+            assert fresh['items'] == doc['items']
+            assert fresh['eval_nm'] == '동시 수정 보존'
 
 
 @pytest.mark.parametrize('change',['update','delete'])
