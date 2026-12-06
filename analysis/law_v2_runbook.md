@@ -49,3 +49,21 @@ python -m ai.build_card_law_mapping --source-only --as-of 2026-11-26 --threshold
 - 기존 첫 위험카드를 고정한 연결표 비교는 `python -m analysis.audit_law_mapping --output audit-output`으로 실행한다. 검색 단계까지 포함한 지표와 분리해 기록한다.
 - 발표 160문항의 위험별 정답·당시 판정 기준과 두 버전의 로컬 API를 확보하면 `python analysis/evaluate_v2.py gold.json --v1 http://127.0.0.1:18120/api/analyze --v2 http://127.0.0.1:18121/api/analyze --historical-a --report paired.md`를 실행한다. 주소는 예시다. 입력 ID, 위험별 허용 카드와 조문 ID, 평가일, 모델 및 토크나이저를 고정한다. 원 라벨이 조 단위이면 같은 시행본에서 허용되는 항 ID를 빠짐없이 변환하고 기존 채점기와 문항별로 대조한다. 이 도구는 160문항, 99/38 분모, A 정답 40건·오부착 25건이 재현되어야 리포트를 생성한다. 짝지은 위험이 v2에서 누락되면 해당 입력을 확인한다.
 - 배포 전에 `backend/migrations/law_feedback_logs_v2.sql`을 적용한다. 기존 이력의 새 열은 NULL로 유지한다. 새 이력에는 원래 기본 후보 ID, 당시 후보 ID 목록, 선택한 ID와 최종 텍스트, 저장 경로(recommendation/manual/reset/기존 API의 catalog_selection)를 기록한다.
+
+## RunPod 8021/8120 배포 리허설 (운영자 실행)
+
+1. 같은 PR 커밋을 별도 웹 포트(예: 8023), 별도 검색 포트, 빈 테스트 DB에 배치한다. 웹과 검색 프로세스 각각의 환경에 같은 버전의 추천표 절대 경로를 `SAFET_LAW_MAPPING_V2`로 지정한다. 각 환경에서 `sha256sum "$SAFET_LAW_MAPPING_V2"` 결과를 비교한다.
+2. 서버의 `start-web.sh`는 개발용 `run_local.py --migrate`를 실행하지 않는다. 웹을 전환하기 전에 테스트 DB에 접속해 `SELECT DATABASE();`로 대상 이름을 확인하고, 저장소 루트에서 연 MariaDB 클라이언트로 아래 두 줄을 실행한다. 기존 이력과 새 열(original_law_id, edit_kind), 후보 목록(candidate_ids)을 확인한다.
+
+   ```sql
+   SOURCE backend/migrations/law_feedback_logs_v2.sql;
+   SHOW COLUMNS FROM law_feedback_logs;
+   ```
+
+3. 검색 시작 명령의 기존 모델·데이터·인덱스 옵션은 유지하고 A방식에 `--law a --as-of 2026-11-26`을 지정한다. 웹의 `SAFET_RISK_LAW_URL`은 검색 서버의 기본 URL(경로 없이)로 설정한다. 테스트 시에는 테스트 포트를 사용한다. 2026-11-26 이후 시행 조문은 이 설정에서 제외된다. 기준일을 바꾸려면 해당 시행본으로 추천표를 재생성한다.
+4. 합성 입력으로 검색 서버에 `POST /api/analyze` 후 응답의 `rule.law_mapping_version`이 2인지 확인한다. 웹에서 추천이 있는 평가표를 열고 웹 로그의 추천표 경고도 확인한다. 새 평가표에서 조치 미선택 → 선택·저장 → 재열기, 법령 교체 → 이력 기록 → 확정 → 휴대폰 QR로 한글 PDF 확인까지 진행한다. QR은 휴대폰에서 접근 가능한 웹 주소를 `SHARE_BASE_URL`로 사용한다.
+5. 위험도 정책 승인과 리허설이 끝난 뒤 운영자는 DB 백업 및 복원 경로를 확인하고 같은 순서로 8021 대상 DB(리뷰 당시 `safet_single_261123`)와 8120을 전환한다. 실패하면 기존 웹·검색 프로세스 설정으로 복귀하고 새 이력은 보존한다.
+
+### 시연에서 확인할 근거
+
+작성 중인 항목의 관련 근거에서 적용 조문을 확인하고 수정할 수 있다. 확정 결과와 PDF에서는 최종 적용 법령을 확인한다. 입력 문장·검색 문헌 쪽수는 작성·확정 상세 화면에서 숨긴 상태다. 새 입력 기반 행은 생성 당시 판단 이유를 작성 스냅샷의 `authoring.row.input_rationale`에 보존한다. 화면의 위험도 설명은 현재 조치를 기준으로 계산한 이유를 사용한다. 이전 평가표에서 이미 덮인 설명은 소급 복구할 수 없다.

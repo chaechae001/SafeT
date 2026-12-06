@@ -43,6 +43,7 @@ def food_result(scenario_id, credited):
 def regrade(row):
     """새 행의 신호등은 점주가 확인한 조치 0개를 기준으로 시작한다."""
     result = food_result(row['scenario_id'], set())
+    row.setdefault('input_rationale', row['rationale'])
     row['rationale'] = '현재 조치를 선택해 저장하기 전의 위험도입니다. ' + result['reason']
     row.update(grade=result['grade'], control_band=result['control_band'], severity=result['severity'],
                policy_version=result['policy_version'])

@@ -27,6 +27,16 @@ def test_regrade_uses_food_matrix_and_rewrites_reason():
     assert authoring_rag.regrade(row('FIRE'))['grade'] == '상'
 
 
+def test_regrading_preserves_original_input_reason_in_snapshot():
+    candidate = row()
+    original_reason = candidate['rationale']
+    authoring_rag.regrade(candidate)
+    assert candidate['input_rationale'] == original_reason
+    assert candidate['rationale'] != original_reason
+    authoring_rag.regrade(candidate)
+    assert candidate['input_rationale'] == original_reason
+
+
 def test_projected_signal_lowers_with_checked_plans():
     item = dict(authoring=dict(row=row()))
     plans = lambda ids: [A(text=i + ' 계획', checked=True) for i in ids]
