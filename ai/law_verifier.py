@@ -54,6 +54,7 @@ def verify_ranked(endpoint, model, query, ranked):
     prompt = (
         '각 자료를 독립적으로 확인하라. 위험카드의 대상과 작업에 직접 적용되는 명시적 의무만 선택한다. '
         '차량용 소화기 의무는 주방 튀김에 적용되지 않는다. 정의, 일반 주의나 추측은 제외한다. '
+        '의무 주체가 다른 경우, 작업량·설비·가동 상태 등 필수 조건이 확인되지 않은 경우는 제외한다. '
         '직접 적용되는 자료별로 근거 문장 ID를 한 개씩 반환한다. '
         '응답 형식 {"direct":["D0S1"]}. 근거가 없으면 {"direct":[]}.')
     request = {"risk": query, "headings": [u["heading"] for u,_ in ranked], "sentences": passages}

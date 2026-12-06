@@ -56,7 +56,12 @@ def _law(risk):
     if law:
         view = {k: law.get(k) for k in ('id', 'law_name', 'locator', 'article_title', 'effective_from', 'quote')}
         view['quote'] = (view['quote'] or '')[:500]
-    return dict(mapping_version=risk.get("law_mapping_version",1), candidate=view, candidates=risk.get('law_candidates', [view] if view else []), basis=(risk.get('law_basis') or '')[:300],
+    clarification = {
+        'FOOD-01-C4': '누가 신호를 위반했는지 확인해 주세요.',
+        'OPS-05-H1': '취급한 국물의 양과 온도를 확인해 주세요.',
+        'OPS-06-H2': '운반물의 무게와 운반 횟수, 계단 상태를 확인해 주세요.',
+    }.get(risk.get('card_id')) if not view else None
+    return dict(clarification=clarification, mapping_version=risk.get("law_mapping_version",1), candidate=view, candidates=risk.get('law_candidates', [view] if view else []), basis=(risk.get('law_basis') or '')[:300],
                 status='자동 검색 후보 · 적용 여부는 작성자가 확인')
 
 

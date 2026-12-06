@@ -29,7 +29,7 @@ py -3.11 analysis/evaluate_v2.py contracts/eval_gold_v2.json --v1 http://127.0.0
 
 ## 사용자 수정
 
-로컬 개발 DB에 backend/migrations/law_feedback_logs_v2.sql을 먼저 적용한다. 작성 중인 평가표의 위험 상세에서 관련 근거 → 관련 법령 직접 입력·수정을 누른다. 직접 입력은 manual_text와 현재 revision을 보낸다. 직접 입력 창의 기존 전체 저장 경로도 같은 이력 테이블에 남긴다. 확정본은 읽기 전용이다.
+로컬 개발 DB에 backend/migrations/law_feedback_logs_v2.sql을 먼저 적용한다. 작성 중인 평가표의 위험 상세에서 관련 근거 → 관련 법령 선택·수정을 누른다. 추천이 있으면 최대 3개 중 하나를 눌러 저장한다. 빈 입력을 저장하면 원래 근거로 돌아간다. 직접 입력은 manual_text와 현재 revision을 보낸다. 직접 입력 창의 기존 전체 저장 경로도 같은 이력 테이블에 남긴다. 확정본은 읽기 전용이다.
 
 ## 12월 6일 로컬 A 평가표 재현
 
@@ -42,3 +42,10 @@ python -m ai.build_card_law_mapping --source-only --as-of 2026-11-26 --threshold
 ```
 
 웹 백엔드와 v2 검색 서버 양쪽에 SAFET_LAW_MAPPING_V2를 추천표 절대 경로로 지정한다. 웹의 SAFET_RISK_LAW_URL은 v2 검색 서버를 가리켜야 한다. 검색 API의 rule.law_mapping_version=2를 확인한다. 기존 평가표의 기록은 사용자가 변경할 때까지 보존한다.
+
+## 발표 지표 재현
+
+- 입력부터 다시 검색하려면 프로젝트 루트에서 `python analysis/replay_card_law.py raw33.json --url http://127.0.0.1:18121/api/analyze --expect-version 2`를 실행한다. 채점 단위는 첫 위험카드에 붙은 법령의 문서·조이고, 공개 정답표의 허용 목록과 와일드카드를 적용한다.
+- 기존 첫 위험카드를 고정한 연결표 비교는 `python -m analysis.audit_law_mapping --output audit-output`으로 실행한다. 검색 단계까지 포함한 지표와 분리해 기록한다.
+- 발표 160문항의 위험별 정답·당시 판정 기준과 두 버전의 로컬 API를 확보하면 `python analysis/evaluate_v2.py gold.json --v1 http://127.0.0.1:18120/api/analyze --v2 http://127.0.0.1:18121/api/analyze --historical-a --report paired.md`를 실행한다. 주소는 예시다. 입력 ID, 위험별 허용 카드와 조문 ID, 평가일, 모델 및 토크나이저를 고정한다. 원 라벨이 조 단위이면 같은 시행본에서 허용되는 항 ID를 빠짐없이 변환하고 기존 채점기와 문항별로 대조한다. 이 도구는 160문항, 99/38 분모, A 정답 40건·오부착 25건이 재현되어야 리포트를 생성한다. 짝지은 위험이 v2에서 누락되면 해당 입력을 확인한다.
+- 배포 전에 `backend/migrations/law_feedback_logs_v2.sql`을 적용한다. 기존 이력의 새 열은 NULL로 유지한다. 새 이력에는 원래 기본 후보 ID, 당시 후보 ID 목록, 선택한 ID와 최종 텍스트, 저장 경로(recommendation/manual/reset/기존 API의 catalog_selection)를 기록한다.

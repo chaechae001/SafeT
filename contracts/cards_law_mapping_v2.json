@@ -844,15 +844,8 @@
       "candidates": []
     },
     "OPS-22-C1": {
-      "status": "MATCH",
-      "candidates": [
-        {
-          "id": "law:02@20260302:art132:p2",
-          "article_title": "양중기",
-          "summary": "“곤돌라”란 달기발판 또는 운반구, 승강장치, 그 밖의 장치 및 이들에 부속된 기계부품에 의하여 구성되고, 와이어로프 또는 달기강선에 의하여 달기발판 또는 운반구가 전용 승강장치에 의하여 오르내리는 설비를 말한다.",
-          "score": 0.5272524356842041
-        }
-      ]
+      "status": "NO_LAW",
+      "candidates": []
     },
     "OPS-23-C1": {
       "status": "MATCH",

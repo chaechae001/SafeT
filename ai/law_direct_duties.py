@@ -90,6 +90,10 @@ INPUT_EVIDENCE = {
 }
 
 
+# In this edition both paragraphs define equipment classes, without a duty.
+DEFINITION_ONLY = {"law:02@20260302:art132:p1", "law:02@20260302:art132:p2"}
+
+
 def applicable_candidates(candidates, input_text):
     """Require the working conditions recorded for each conditional recommendation."""
     # Negated reported hazards must not inherit the positive example's citation.
@@ -100,7 +104,7 @@ def applicable_candidates(candidates, input_text):
         denied.add("dough_mixer_in_motion")
     if re.search(r"(?:말려들|말려 들어가|끼이)지 않", input_text):
         denied.add("noodle_roller_entanglement")
-    candidates = [c for c in candidates if c.get("rule") not in denied
+    candidates = [c for c in candidates if c.get("id") not in DEFINITION_ONLY and c.get("rule") not in denied
                   if all(re.search(pattern, input_text) for pattern in INPUT_EVIDENCE.get(c.get("rule"), ()))]
     if not any(c.get("rule") == "elevated_cleaning" for c in candidates):
         return candidates

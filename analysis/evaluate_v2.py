@@ -44,6 +44,8 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("gold",type=Path);p.add_argument("--v1",required=True);p.add_argument("--v2",required=True)
     p.add_argument("--report",type=Path,required=True)
+    p.add_argument("--historical-a", action="store_true",
+                   help="Check that the original A cohort and its published counts reproduce.")
     a=p.parse_args()
     if a.v1==a.v2:p.error("서로 다른 버전의 /api/analyze 주소가 필요합니다.")
     obj=json.loads(a.gold.read_text(encoding="utf-8-sig"))
@@ -74,6 +76,11 @@ def main():
             if label is False:
                 negatives.append([bool(v) for v in pred])
     if not positives or not negatives:raise ValueError("positive and no-basis cases required")
+    if a.historical_a:
+        observed = (len(cases), len(positives), len(negatives),
+                    sum(pair[0][0] for pair in positives), sum(pair[0] for pair in negatives))
+        if observed != (160, 99, 38, 40, 25):
+            raise ValueError(f"발표 당시 A의 문항·분모·정답·오부착 건수가 다릅니다: {observed}")
     lines=["# 법령 매칭 비교",f"입력 {len(cases)} · 위험 평가 행 {len(detail)} · 정답 있음 {len(positives)} · 근거 없음 {len(negatives)} · 미채점 {len(detail)-len(positives)-len(negatives)}","","| 지표 | v1 | v2 |","|---|---:|---:|"]
     for name,rows in [("Top-1",[[s[0] for s in r] for r in positives]),("Top-3",[[s[1] for s in r] for r in positives]),("불필요 부착",negatives)]:
         nums=[sum(r[i] for r in rows) for i in (0,1)]

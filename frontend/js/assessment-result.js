@@ -49,8 +49,8 @@
       $('<summary>').text('추천 법령 보기').appendTo(details);
       lawRef.candidates.forEach(function(c){$('<p>').text([c.law_name,c.locator,c.article_title].join(' ')).appendTo(details);});
     }
-    if(it.manual_law){para(box,'관련 근거 · 작성자 직접 입력',it.manual_law);}
-    else if(it.law){para(box,'법령',it.law.name);para(box,'요지',it.law.summary);}
+    if(it.manual_law){para(box,it.selected_law ? '관련 근거 · 작성자가 선택한 법령' : '관련 근거 · 작성자 직접 입력',it.manual_law);}
+    else if(it.law && !(lawRef && lawRef.mapping_version === 2)){para(box,'법령',it.law.name);para(box,'요지',it.law.summary);}
     else {
       var ref = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law);
       if(ref && ref.candidate){

@@ -68,14 +68,30 @@ def add_draft_recommendations(item, eval_date):
     item["law_reference"] = dict(old, candidates=candidates, recommendation_version=2)
 
 
+def reference(item):
+    return item.get("law_reference") or ((item.get("catalog") or {}).get("risk_law") or {}).get("law") or {}
+
+
+def choices(item):
+    ref = reference(item)
+    candidates = ref.get("candidates", [ref["candidate"]] if ref.get("candidate") else [])
+    return [c for c in candidates if c and c.get("id")][:3]
+
+
 def write(db,no,item,revision,email,value,law_id=None):
-    ref=item.get("law_reference") or ((item.get("catalog") or {}).get("risk_law") or {}).get("law") or {}
-    candidates=ref.get("candidates", [ref["candidate"]] if ref.get("candidate") else [])
+    original = reference(item).get("candidate") or {}
+    candidates = choices(item)
+    candidate_ids = [c["id"] for c in candidates]
+    if law_id:
+        kind = "recommendation" if law_id in candidate_ids else "catalog_selection"
+    else:
+        kind = "manual" if value else "reset"
     params=dict(n=no,i=item["id"],r=revision,old=item.get("manual_law") or "",new=value,
-                law=law_id,candidates=json.dumps([c["id"] for c in candidates]),email=email)
+                law=law_id, original=original.get("id"),
+                kind=kind, candidates=json.dumps(candidate_ids),email=email)
     selected = view(corpus()[law_id]) if law_id else None
     params["selected"] = json.dumps(selected, ensure_ascii=False)
     db.execute(text("UPDATE eval_dtl SET catalog_state=JSON_SET(COALESCE(catalog_state,'{}'),"
                     "'$.manual_law',:new,'$.selected_law',JSON_EXTRACT(:selected,'$')) "
                     "WHERE eval_no=:n AND eval_dtl_no=:i"),params)
-    db.execute(text("INSERT INTO law_feedback_logs(eval_no,item_id,revision,previous_text,edited_text,selected_law_id,candidate_ids,edited_by) VALUES (:n,:i,:r,:old,:new,:law,:candidates,:email)"),params)
+    db.execute(text("INSERT INTO law_feedback_logs(eval_no,item_id,revision,previous_text,edited_text,selected_law_id,candidate_ids,edited_by,original_law_id,edit_kind) VALUES (:n,:i,:r,:old,:new,:law,:candidates,:email,:original,:kind)"),params)

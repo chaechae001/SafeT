@@ -371,7 +371,18 @@
   }
   $(document).on('click','#law-edit-open',function(){
     if (busy) return;
-    $('#law-custom').val(cur().manual_law || '');
+    var item = cur();
+    var ref = item.law_reference || (item.catalog && item.catalog.risk_law && item.catalog.risk_law.law) || {};
+    var choices = ref.candidates || (ref.candidate ? [ref.candidate] : []);
+    var container = $('#law-choices').empty();
+    choices.slice(0, 3).forEach(function (law, i) {
+      var selected = item.selected_law || (!item.manual_law && ref.candidate);
+      $('<button type="button" class="btn btn--block">')
+        .text((i + 1) + '. ' + [law.law_name, law.locator, law.article_title].filter(Boolean).join(' '))
+        .attr('aria-pressed', String(Boolean(selected && selected.id === law.id)))
+        .on('click', function () { saveLaw({law_id: law.id, from_recommendations: true}); }).appendTo(container);
+    });
+    $('#law-custom').val(item.manual_law || '');
     $('#law-message').empty();
     SafeT.closeModal(true);
     document.getElementById('law-editor').showModal();
@@ -405,7 +416,8 @@
     var it = cur(); if (!it) return;
     var l = lawOf(it), $b = $('#law-modal-body').empty();
     if (!l) {
-      $('<p>').text('이 위험에 맞는 법적 기준을 찾지 못했어요. 담당자가 확인해 주세요.').appendTo($b);
+      var ref = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law) || {};
+      $('<p>').text(ref.clarification || '현재 입력으로 직접 적용할 조항을 확인하기 어렵습니다.').appendTo($b);
     } else {
       $('<p class="law-modal__name">').text(l.name).appendTo($b);
       if (l.locator || l.title) $('<p class="law-modal__article">').text([l.locator, l.title].filter(Boolean).join(' · ')).appendTo($b);
@@ -413,7 +425,7 @@
       if (l.status) $('<p class="hint">').text(l.status + (l.from ? ' · 시행 ' + l.from : '')).appendTo($b);
       if (!l.manual) $('<a class="btn btn--block" target="_blank" rel="noopener">').attr('href', lawUrl(l)).text('법령 원문 보기 (국가법령정보센터)').appendTo($b);
     }
-    $('<button type="button" class="btn btn--block" id="law-edit-open">관련 법령 직접 입력·수정</button>').appendTo($b);
+    $('<button type="button" class="btn btn--block" id="law-edit-open">관련 법령 선택·수정</button>').appendTo($b);
     SafeT.openModal('law-modal');
   }
 
@@ -494,7 +506,7 @@
           $('<span class="proj-card__arrow" aria-hidden="true">→</span>'),
           $('<span class="proj-card__side">').append($('<span class="proj-card__label">').text('개선 후 예상'), lightEl(it.after), $('<b class="proj-card__grade">').attr('data-signal', it.after).text(GRADE_NAME[it.after]))).appendTo($p);
       }
-      $('<p class="proj-card__muted">').text(it.judged ? '현재 위험도에 더해, 선택한 개선대책이 모두 이행된다고 가정해 예상 위험도를 계산합니다.' : '개선대책을 고르고 저장하면 예상 위험도를 계산해요.').appendTo($p);
+      $('<p class="proj-card__muted">').text(!it.judged ? '바뀐 조치를 저장하면 예상 위험도를 다시 계산해요.' : it.keep === 'Y' ? '현재 상태 유지를 선택해 현재와 같은 등급을 적용합니다.' : it.after && it.after !== 'N' ? '선택한 개선대책이 모두 이행된다고 가정한 예상 위험도입니다.' : '기준 조치와 연결되는 개선대책을 고르고 저장해 주세요.').appendTo($p);
       var explanation = $('<div id="d-projection-help" class="proj-card__detail" hidden>').appendTo($p);
       $('<p>').text('현재 등급은 확인한 안전조치를 기준으로 계산합니다. 개선 후 등급은 선택한 대책까지 모두 실시한다고 가정한 값입니다.').appendTo(explanation);
       $('<p>').text('개선대책을 선택해도 남은 위험에 따라 등급이 같을 수 있습니다. 조치를 바꾸면 입력 내역을 저장해 다시 계산해 주세요.').appendTo(explanation);
@@ -815,7 +827,7 @@
     }
     list.push({ id: uid(), text: text, ai: false, checked: true });   // 추가한 항목은 체크된 상태
     if (kind === 'curr') {it.none = false;it.controls_reviewed=true;}   // 직접 추가(체크됨) = 선택함
-    if(it.catalog){it.judged=false;}
+    if (it.catalog || it.assessment_mode === 'input_based') it.judged = false;
     if (kind === 'plan') { it.judged = false; applyDefaultOwner(it); }   // 담당자·예정일 기본값
     markDirty();
     renderDetail();

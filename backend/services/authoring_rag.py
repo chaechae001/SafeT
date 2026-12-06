@@ -55,10 +55,13 @@ def projected_signal(item, plans, keep, credited=None):
     row = item['authoring']['row']
     by_text = {c['text']: c['control_id'] for c in row['improvement_candidates']}
     planned = {by_text[a.text] for a in plans if a.checked and a.text in by_text}
-    if not planned and keep != 'Y':
+    current = ({e['control_id'] for e in row['current_controls']}
+               if credited is None else set(credited))
+    if keep == 'Y':
+        return food_result(row['scenario_id'], current)['signal']
+    if not planned:
         return 'N'
-    supported = {e['control_id'] for e in row['current_controls']}
-    return food_result(row['scenario_id'], (supported if credited is None else credited) | planned)['signal']
+    return food_result(row['scenario_id'], current | planned)['signal']
 
 
 def hybrid_model_dir():
@@ -314,7 +317,10 @@ def selected_controls(original, edit):
     expected = [(a['id'], a['text']) for a in original['curr']]
     if [(a.id, a.text) for a in edit.curr] != expected or (edit.none and any(a.checked for a in edit.curr)):
         raise AuthError(400, 'INVALID_ACTION', '현재 조치 선택을 다시 확인해 주세요.')
-    return {options[a.text] for a in edit.curr if a.checked}
+    selected = {a.text for a in edit.curr if a.checked}
+    if not selected.issubset(options):
+        raise AuthError(400, 'INVALID_ACTION', '기준 조치와 연결되지 않은 선택이 있습니다.')
+    return {options[label] for label in selected}
 
 
 def protect_current(original, edit):

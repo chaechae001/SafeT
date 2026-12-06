@@ -41,6 +41,19 @@ class CardContextTests(unittest.TestCase):
         self.assertIn("FOOD-11-H1", self.cards("식자재를 직접 들어 올려 카트에 싣고 밀어요"))
         self.assertFalse(card_context_terms("대차 없이 무거운 쌀 포대를 혼자 들어 옮겨요"))
 
+    def test_cart_secondary_case_requires_its_object(self):
+        for desc in ("대차에 식자재를 높이 쌓아서 밀고 다녀요", "손수레를 밀고 있었던 것 같아요"):
+            with self.subTest(desc=desc):
+                self.assertNotIn("OPS-10-C1", self.cards(desc))
+                self.assertIn(self.cards(desc)[0], {"FOOD-11-H2", "OPS-03-H3"})
+        self.assertEqual(set(self.cards("대차에 식자재를 높이 쌓아서 밀고 다녀요")),
+                         {"FOOD-11-H2", "OPS-03-H3"})
+        self.assertIn("OPS-10-C1", self.cards("대차를 밀어요. 개수대 위 도마가 발등 위로 떨어졌어요"))
+
+    def test_cart_use_denied_or_unknown_does_not_boost_transport(self):
+        for desc in ("대차로는 옮기지 않고 직접 들어서 옮겨요", "카트로 밀었는지 잘 모르겠어요"):
+            self.assertFalse(card_context_terms(desc))
+
     def test_unrelated_context(self):
         for text in ("비 오는 날 바닥을 닦아요", "대차에 짐을 너무 많이 실어요", "오토바이 헬멧을 쓰고 있어요"):
             with self.subTest(text=text):

@@ -421,3 +421,66 @@ def test_zero_detection_cache_refresh_and_failure(client, rag_flow, monkeypatch)
     with engine.connect() as db:
         assert db.execute(text('SELECT COUNT(*) FROM eval_mst WHERE request_key=:key'),
                           {'key': payload['request_key']}).scalar() == 0
+
+
+def test_law_recommendation_manual_reset_and_history(client, rag_flow, monkeypatch):
+    from services import law_editor
+    from pathlib import Path
+    # Exercise upgrade of the local test schema, also used for fresh checkouts.
+    migration = Path(__file__).resolve().parents[1] / 'migrations/law_feedback_logs_v2.sql'
+    with engine.begin() as db:
+        for statement in migration.read_text(encoding='utf8').split(';'):
+            if statement.strip():
+                db.execute(text(statement))
+    headers, _ = rag_flow
+    source = law_result()
+    ids = ['law:02@20260302:art243:p2', 'law:02@20260302:art243:p1']
+    options = [law_editor.view(law_editor.corpus()[i]) for i in ids]
+    source['units'][0]['risks'][0].update(law=options[0], law_candidates=options, law_mapping_version=2)
+    monkeypatch.setenv('SAFET_RISK_LAW_URL', 'http://law.invalid')
+    monkeypatch.setattr(risk_law, 'analyze', lambda *args: source)
+    doc = create(client, rag_flow)
+    no, item = doc['eval_no'], doc['items'][0]['id']
+    path = f'/api/assessments/{no}/items/{item}/law'
+    def edit(body, revision):
+        return client.patch(path, headers=headers, json=dict(body, revision=revision))
+    assert edit({'law_id':'law:02@20260302:art135:p0', 'from_recommendations':True}, doc['revision']).status_code == 422
+    try:
+        for body, label in [({'law_id':ids[1], 'from_recommendations':True}, 'recommendation'), ({'manual_text':'수기 검증 조항'}, 'manual'), ({'manual_text':' '}, 'reset')]:
+            revision = doc['revision']
+            saved = edit(body, revision)
+            assert saved.status_code == 200, saved.text
+            assert edit(body, revision).status_code == 409
+            doc = client.get(f'/evals/{no}', headers=headers).json()
+            it = next(i for i in doc['items'] if i['id'] == item)
+            assert doc['revision'] == revision + 1
+            if label == 'recommendation':
+                assert it['selected_law']['id'] == ids[1]
+                expected = options[1]['locator']
+            elif label == 'manual':
+                assert not it['selected_law'] and it['manual_law'] == body['manual_text']
+                expected = body['manual_text']
+            else:
+                assert not it['selected_law'] and not it['manual_law']
+                expected = options[0]['locator']
+            pdf = client.get(f'/evals/{no}/report', headers=headers)
+            assert pdf.status_code == 200, pdf.text[:120] if pdf.status_code != 200 else ''
+            content = ''.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.content)).pages)
+            assert ''.join(expected.split()) in ''.join(content.split())
+        with engine.connect() as db:
+            logs = db.execute(text('SELECT original_law_id, selected_law_id, edit_kind, candidate_ids '
+                                   'FROM law_feedback_logs WHERE eval_no=:n AND item_id=:i ORDER BY revision'),
+                              {'n':no, 'i':item}).all()
+        import json
+        assert [(r[0], r[1], r[2], json.loads(r[3])) for r in logs] == [
+            (ids[0], ids[1], 'recommendation', ids), (ids[0], None, 'manual', ids), (ids[0], None, 'reset', ids)]
+        # Existing clients can select another valid corpus paragraph by ID.
+        external = 'law:02@20260302:art135:p0'
+        assert edit({'law_id': external}, doc['revision']).status_code == 200
+        with engine.connect() as db:
+            kind = db.execute(text('SELECT edit_kind FROM law_feedback_logs WHERE eval_no=:n '
+                                   'AND item_id=:i ORDER BY revision DESC LIMIT 1'), {'n':no, 'i':item}).scalar()
+            assert kind == 'catalog_selection'
+    finally:
+        with engine.begin() as db:
+            db.execute(text('DELETE FROM law_feedback_logs WHERE eval_no=:n'), {'n':no})

@@ -19,13 +19,16 @@ def law_keys(risk):
     return articles
 
 
-def run(url):
+def run(url, expected_version=None):
     cases = []
     for question in json.loads(GOLD.read_text(encoding="utf-8"))["items"]:
         request = Request(url, data=json.dumps({"text": question["text"]}).encode(),
                           headers={"Content-Type": "application/json"})
         with urlopen(request, timeout=60) as response:
             result = json.load(response)
+        version = result.get("rule", {}).get("law_mapping_version", 1)
+        if expected_version is not None and version != expected_version:
+            raise ValueError(f"{question['id']}: 예상 매핑 v{expected_version}, 실제 v{version}")
         risks = [r for unit in result["units"] for r in unit["risks"]]
         cards = list(dict.fromkeys(r["card_id"] for r in risks))[:3]
         laws = law_keys(risks[0]) if risks else []
@@ -56,8 +59,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--url", default="http://127.0.0.1:18121/api/analyze")
+    parser.add_argument("--expect-version", type=int, choices=(1, 2))
     args = parser.parse_args()
-    cases = run(args.url)
+    cases = run(args.url, args.expect_version)
     metrics = summary(cases)
     args.output.write_text(json.dumps(dict(metrics=metrics, cases=cases), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(metrics)

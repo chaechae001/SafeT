@@ -33,3 +33,10 @@ def test_projected_signal_lowers_with_checked_plans():
     assert authoring_rag.projected_signal(item, [A(text='1.1 전용 조치', checked=True)], None) == 'Y'  # 1.2에 없는 ID는 제외
     fire = dict(authoring=dict(row=row('FIRE')))
     assert authoring_rag.projected_signal(fire, plans([c['id'] for c in authoring_rag.FOOD['FIRE']['controls']]), None) == 'Y'
+
+
+def test_maintain_current_uses_edited_controls_even_with_leftover_plans():
+    item = dict(authoring=dict(row=row(supported=CRIT)))
+    plans = [A(text=c['id'] + ' 계획', checked=True) for c in FRY['controls']]
+    for selected in (set(), set(CRIT)):
+        assert authoring_rag.projected_signal(item, plans, 'Y', selected) == authoring_rag.food_result('FRY', selected)['signal']

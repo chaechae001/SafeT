@@ -71,7 +71,24 @@ OVERLOAD = re.compile(r"과적|과부하|(?:정격|적재|허용)?하중.{0,6}(?
 
 CART = re.compile(r"대차|손수레|운반\s*카트|핸드카트|손카트|카트")
 CART_MOVING = re.compile(r"밀(?:고|어|며|었|다)|밀어요|밀다가|밉니다|끌(?:고|어|며)|끕니다|카트로|대차로|수레로")
-CART_UNUSED = re.compile(r"(?:대차|수레|카트)(?:는|를|가|도)?\s*(?:없이|없어|안\s*(?:쓰|써|밀)|쓰지|사용하지)")
+CART_UNUSED = re.compile(
+    r"(?:대차|수레|카트)(?:는|를|가|도|로는|로)?\s*"
+    r"(?:없이|없어|안\s*(?:쓰|써|밀|끌|옮)|(?:쓰|사용하|밀|끌|옮기)지(?:는)?\s*(?:않|못)|"
+    r"(?:밀었|끌었|옮겼|썼)는지\s*(?:잘\s*)?모르)"
+)
+
+
+# A case title describes one concrete accident. Shared aisle/transport vocabulary
+# in its narrative alone does not establish that the named object was involved.
+CART_CASE_OBJECT = re.compile(r"도마|개수대|육절기|분쇄기|반죽기|튀김기|제면기|국솥")
+
+
+# Only narrow to cart-specific cards when every word describes that single
+# transport operation. An additional task, object or incident keeps normal recall.
+CART_TRANSPORT_WORD = re.compile(
+    r"(?:(?:운반)?대차|손수레|(?:운반|핸드|손)?카트|식자재|식재료|짐|상자|물건|운반물)(?:에|에서|를|을|로|에다|만|로만)?"
+    r"|높이|높게|많이|쌓(?:아|아서|고)|싣고|실어|밀(?:고|어요|면서|다가)|끌(?:고|어요)|다녀요|다닙니다"
+)
 
 
 def moving_cart(text):
@@ -245,6 +262,9 @@ class Engine:
                      and not re.search(r"탑승|올라타|끼[임이였]|끼어|협착|출입문|손|몸|신체", original))
         cart_used = moving_cart(original)
         cart_only = cart_used and not re.search(r"들어|들고|들었|들다가|들어서|들어올|내려놓", original)
+        cart_transport_only = cart_used and all(
+            CART_TRANSPORT_WORD.fullmatch(word) for word in re.findall(r"[\w]+", original)
+        )
         scoped = []
         for row in rows:
             card = self.search_cards[row[0]]
@@ -254,6 +274,12 @@ class Engine:
                 continue
             if cart_used and not LIFT.search(original) and LIFT.search(card["title"] + " " + card["section"]):
                 continue
+            if cart_transport_only and not CART.search(card["title"] + " " + card["text"]):
+                continue
+            if cart_used and card["kind"] == "case" and not CART.search(card["title"]):
+                objects = CART_CASE_OBJECT.findall(card["title"])
+                if objects and not any(obj in original for obj in objects):
+                    continue
             if cart_only and not CART.search(card["text"]) and re.search(r"중량물|들어 올|들어올|혼자 들", card["title"]):
                 continue
             if require_license_evidence and "면허" in card["title"]:

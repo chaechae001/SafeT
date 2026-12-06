@@ -41,6 +41,7 @@ from schemas.catalog_ai import RiskAnswers
 
 
 class LawEdit(BaseModel):
+    from_recommendations: bool = False
     revision: int = Field(ge=0)
     law_id: str | None = Field(default=None, max_length=255)
     manual_text: str | None = Field(default=None, max_length=200)
@@ -58,6 +59,8 @@ def edit_law(assessment_id:int,item_id:int,body:LawEdit,user:dict=Depends(curren
         if (body.law_id is None)==(body.manual_text is None):
             raise HTTPException(422,"법령 ID 또는 직접 입력 중 하나를 선택하세요.")
         value=(body.manual_text or "").strip()
+        if body.from_recommendations and body.law_id not in {c["id"] for c in law_editor.choices(item)}:
+            raise HTTPException(422, "이 평가 항목의 추천 법령을 선택해 주세요.")
         if body.law_id is not None:
             u=law_editor.corpus().get(body.law_id)
             if not u or (u["effective_from"] and u["effective_from"]>str(m["eval_dt"])[:10]):

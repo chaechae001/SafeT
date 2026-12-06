@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReviewedDutyTests(unittest.TestCase):
+    def test_equipment_definition_cannot_be_attached_as_duty(self):
+        entries = [{"id":"law:02@20260302:art132:p2"}, {"id":"law:02@20260302:art135:p0"}]
+        self.assertEqual(applicable_candidates(entries, "승강기 과적"), entries[1:])
+
     def test_published_rows_match_reviewed_source(self):
         units = load_laws(ROOT / "docs/chroma")[1]
         cards = load_cards(ROOT / "docs/chroma/risk_card_data.md")[0]

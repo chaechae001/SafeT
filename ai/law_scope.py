@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from ai.law_direct_duties import DEFINITION_ONLY
 from ai.risk_law_search.engine import exclusion_reason, Engine
 
 TOPICS = Path(__file__).parent / "risk_law_search/risk_topics.json"
@@ -22,6 +23,8 @@ def apply_scope(bundle, cards):
         context = " ".join([card["title"], card["text"], *card["machine_names"]])
         keep = []
         for candidate in row["candidates"]:
+            if candidate["id"] in DEFINITION_ONLY:
+                continue
             title = candidate["article_title"]
             if exclusion_reason(title, context, rules) or Engine.vehicle_scope_mismatch(title, context):
                 continue
