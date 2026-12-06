@@ -70,10 +70,11 @@ def add_draft_recommendations(item, eval_date):
         return
     candidates = []
     from ai.law_direct_duties import applicable_candidates
-    for candidate in applicable_candidates(row["candidates"], card.get("input_text") or ""):
+    law_input = card.get("law_input_text") or card.get("input_text") or ""
+    for candidate in applicable_candidates(row["candidates"], law_input):
         unit = corpus()[candidate["id"]]
         if (not card.get("low_confidence") and
-                not Engine.vehicle_scope_mismatch(unit["article_title"], card.get("input_text") or "")):
+                not Engine.vehicle_scope_mismatch(unit["article_title"], law_input)):
             candidates.append(dict(view(unit), summary=candidate["summary"], score=candidate["score"]))
     old = item.get("law_reference") or rls.get("law") or {}
     item["law_reference"] = dict(old, candidates=candidates, recommendation_version=2)

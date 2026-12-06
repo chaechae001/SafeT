@@ -137,6 +137,8 @@ def rows(result, catalog, registered=None, *, separate_sources=False):
                         input_text=(unit.get('text') or '')[:500], source=unit.get('source_label'),
                         machine_code=machine_identity(unit) if from_machine else None,
                         from_machine=from_machine, low_confidence=bool(risk.get('low_confidence')))
+            if risk.get('law_input_text'):
+                card['law_input_text'] = risk['law_input_text']
             if link.get('status') not in USABLE or sid not in byid or risk.get('low_confidence'):
                 unmatched.append(dict(card, reason=link.get('message') or '시나리오 연결 없음',
                                       scenario_status=link.get('status')))

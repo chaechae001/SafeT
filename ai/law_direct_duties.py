@@ -116,6 +116,22 @@ INPUT_EVIDENCE = {
 DEFINITION_ONLY = {"law:02@20260302:art132:p1", "law:02@20260302:art132:p2"}
 
 
+# Only an observed fire explicitly located in fryer oil can supply evidence to
+# a machine-only row. Do not borrow a fire elsewhere in the kitchen.
+FRYER_FIRE_REPORT = re.compile(
+    r"(?:튀김기(?:의|에\s*있는)?\s*(?:식용유|기름)|튀김유)(?:에서|에|가|이)?\s*"
+    r"(?:불이?\s*(?:붙었|났)|화재가?\s*발생했|발화했)"
+    r"(?:어요|습니다|다|음)?[.!。\s]*$"
+)
+
+
+def reported_fryer_fire(units):
+    for unit in units:
+        if unit["source"] in ("TEXT", "VOICE") and FRYER_FIRE_REPORT.search(unit["text"]):
+            return unit["text"]
+    return ""
+
+
 def applicable_candidates(candidates, input_text):
     """Require the working conditions recorded for each conditional recommendation."""
     # Negated reported hazards must not inherit the positive example's citation.

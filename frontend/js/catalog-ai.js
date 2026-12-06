@@ -2,6 +2,9 @@
 (function($,S){
   'use strict';
   var drafts={};
+  // shortcut: 검토 후보에는 scenario_id만 와서 카탈로그 1.1의 작업·사고 유형을 복사해 둠. 카탈로그가 바뀌면 API가 이름을 주도록 바꿀 것.
+  var SCENARIO_NAMES={"ENV": "통로 이동 · 넘어짐", "LADDER": "고소 청소·물건 인출 · 추락", "TRANS": "운반대차·고온물 운반 · 끼임", "STORAGE": "식자재 적재·인출 · 낙하 타격", "COLD": "냉동실 내부 작업 · 갇힘", "KNIFE": "칼을 이용한 식재료 절단 · 베임", "UV": "자외선 소독기 사용 · 눈", "CUT": "채소·육류 가공 · 절단", "MIX": "혼합·반죽·제면 · 말림", "RICE": "취반·보온 작업 · 끼임", "GAS": "가스 연소기 사용 · 화재", "KETTLE": "회전 국솥 취급 · 화상", "FRY": "튀김 조리 · 고온유 화상", "GRIDDLE": "철판 조리 · 화상", "OVEN": "오븐 조리 · 화상", "VENT": "후드·환기설비 사용 및 청소 · 흡입 건강장해", "SERVE": "배식통 취급 · 손 끼임", "LIFT": "소형화물승강기 사용 · 끼임", "DELIVERY": "이륜차·차량 배달 · 교통 충돌", "WASH": "식기세척기 사용 · 끼임", "CHEM": "세정제 취급 · 화학 화상", "ELECT": "전기기기 주변 물청소 · 감전", "FIRE": "화기·기름 취급 · 화재", "MSD": "반복 작업·중량물 취급 · 근골격계 질환", "PSYCH": "고객 응대·업무 수행 · 정신/신체 건강장해", "KNIFE_STORAGE": "소형 칼 보관 · 경미한 베임"};
+  function scenarioName(id){return SCENARIO_NAMES[id] || id;}
   function key(item,q){return item+':'+q;}
   function evidence(parent,it){
     if(it.authoring)return;
@@ -21,17 +24,20 @@
       $('<h2>').text('위험성평가표 작성 결과').appendTo(rag);
       var pendingOnly = !doc.items.length && ((doc.review_candidates || []).length || (doc.unmatched_risks || []).length);
       if(pendingOnly) $('<p>').text('작업 근거가 확인된 평가 항목이 없어 검토 후보만 초안으로 보관합니다.').appendTo(rag);
+      var reviewBox = rag;
       if(!pendingOnly && (doc.review_candidates || []).length){
-        $('<p class="hint">').text('현장에서 하지 않는 작업만 제외해 주세요. 실제 작업이거나 작업 여부가 미확인인 후보는 평가를 마칠 때까지 확정을 보류합니다.').appendTo(rag);
+        reviewBox = $('<details class="review-disclosure">').appendTo(rag);
+        $('<summary>').text('추가 작업 확인 ' + doc.review_candidates.length + '건').appendTo(reviewBox);
+        $('<p class="hint">').text('등록한 기기나 비슷한 작업에서 찾았지만, 입력한 글에는 나오지 않은 작업이에요. 우리 가게에서 하지 않는 작업이면 체크해 주세요. 하는 작업이면 체크하지 말고 평가표에 위험을 추가해 주세요. 모두 정리해야 평가표를 확정할 수 있어요.').appendTo(reviewBox);
       }
       (doc.review_candidates || []).forEach(function(c){
         if(pendingOnly){
-          $('<p>').text(c.scenario_id+' · '+(c.reason==='input_denies_work'?'입력에서 작업 미사용':'작업 미확인')).appendTo(rag);
+          $('<p>').text(scenarioName(c.scenario_id)+' · '+(c.reason==='input_denies_work'?'글에서 하지 않는다고 함':'글에 나오지 않음')).appendTo(rag);
           return;
         }
-        var label=$('<label>').appendTo(rag);
+        var label=$('<label>').appendTo(reviewBox);
         $('<input type="checkbox" class="candidate-exclusion">').val(c.scenario_id).prop('checked',(doc.excluded_review_candidates || []).includes(c.scenario_id)).appendTo(label);
-        label.append(document.createTextNode(' '+c.scenario_id+' · '+(c.reason==='input_denies_work'?'입력에서 작업 미사용':'작업 미확인')+' · 현장 비적용으로 제외'));
+        label.append(document.createTextNode(' '+scenarioName(c.scenario_id)+' — 우리 가게에서 하지 않음'+(c.reason==='input_denies_work'?' (글에서 하지 않는다고 함)':'')));
       });
       if((doc.unmatched_risks || []).length){
         $('<p class="hint">').text('다음 위험은 기준 연결을 확인해야 합니다.').appendTo(rag);
