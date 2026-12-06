@@ -262,7 +262,7 @@ def generate(scenarios, context, *, allow_empty=False):
         scenario = byid[row['scenario_id']]
         supported = {e['control_id'] for e in row['current_controls']}
         controls = FOOD[row['scenario_id']]['controls']
-        choices = sorted(controls, key=lambda c: (c['id'] not in supported, not c['critical']))[:3]
+        choices = sorted(controls, key=lambda c: (c['id'] not in supported, not c['critical']))
         options = {c['current_text']: c['id'] for c in choices}
         items.append(dict(job=scenario['task'][:100], title=scenario['title'][:200], type=scenario['event'][:50],
             cause=row['risk'][:500], signal=SIGNALS[row['grade']], reason=row['rationale'][:500], curr=list(options),

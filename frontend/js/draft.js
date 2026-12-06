@@ -404,14 +404,14 @@
       arr.forEach(function(a){$('<p>').text(a.text).appendTo($list);});
       return;
     }
-    // 후보는 3개만 보임(체크한 후보·직접 추가는 항상 보임). 위험도 계산용 내부 문구(기준 조치 ID 등)는 화면에 표시하지 않음
+    // 현재 조치는 전체 표시. 개선대책 후보는 3개만 보임(체크한 후보·직접 추가는 항상 보임). 위험도 계산용 내부 문구(기준 조치 ID 등)는 화면에 표시하지 않음
     var shown = 0;
     // 개선대책 후보 중 이미 현재 안전조치로 고른 것('현재 조치 중')은 3개에 세지 않고, 그만큼 다음 후보를 더 보여 줌
     var inUse = {};
     if (kind === 'plan') $.each(it.curr || [], function (_, c) { if (c.checked) inUse[baseText(c.text)] = true; });
     $.each(arr, function (_, a) {
       var dup = kind === 'plan' && a.ai && !a.checked && inUse[baseText(a.text)];
-      if (a.ai && !a.checked && !dup && shown >= 3) return;
+      if (kind === 'plan' && a.ai && !a.checked && !dup && shown >= 3) return;
       if (a.ai && !a.checked && !dup) shown += 1;
       var id = 'chk-' + a.id;
       var $row = a.ai ? $('<label class="check">') : $('<div class="check">');

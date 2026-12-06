@@ -71,3 +71,14 @@ class CardContextTests(unittest.TestCase):
         for text in ("비 오는 날 바닥을 닦아요", "대차에 짐을 너무 많이 실어요", "오토바이 헬멧을 쓰고 있어요"):
             with self.subTest(text=text):
                 self.assertFalse(card_context_terms(text))
+
+
+def test_v2_engine_defaults_to_mapping_date(monkeypatch):
+    import json
+    mapping = ROOT / "contracts/cards_law_mapping_v2.json"
+    bundle = json.loads(mapping.read_text(encoding="utf-8"))
+    monkeypatch.setenv("SAFET_LAW_MAPPING_V2", str(mapping))
+    monkeypatch.delenv("RISK_LAW_AS_OF", raising=False)
+    engine = Engine(ROOT / "docs/chroma", mode="keyword", tokenizer="regex", log=lambda _: None)
+    assert engine.as_of == bundle["as_of"]
+    assert engine.precomputed.keys() == bundle["cards"].keys()

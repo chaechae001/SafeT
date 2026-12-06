@@ -44,7 +44,7 @@ def test_document_evidence_roundtrip_and_input_grade_survive_save(client,rag_flo
     h,p=rag_flow;doc=create(client,rag_flow);no=doc['eval_no']
     assert doc['assessment_mode']=='input_based'
     item=doc['items'][0]
-    assert item['signal']=='Y' and len(item['curr'])==3 and not any(a['checked'] for a in item['curr']) and not item['none']
+    assert item['signal']=='Y' and len(item['curr'])==len(authoring_rag.FOOD['FRY']['controls']) and not any(a['checked'] for a in item['curr']) and not item['none']
     assert item['document_evidence'][0]['source_evidence'][0]['source_id']=='SYNTHETIC-1'
     stored=copy.deepcopy(item['authoring'])
     change=edits(doc);change['items'][0]['plans'][0]['checked']=True
@@ -89,11 +89,13 @@ def test_mixer_requires_owner_selection_before_credit(client, rag_flow, monkeypa
     path = f"/evals/{doc['eval_no']}"
     idx = next(i for i, item in enumerate(doc['items']) if item['authoring']['row']['scenario_id'] == 'MIX')
     item = doc['items'][idx]
-    assert len(item['authoring']['row']['current_controls']) == len(item['curr']) == 3
+    assert len(item['authoring']['row']['current_controls']) == 3
+    assert len(item['curr']) == len(authoring_rag.FOOD['MIX']['controls'])
     assert not item['none'] and not any(a['checked'] for a in item['curr'])
     assert item['signal'] == 'R'
     for flags, signal in [([False, False, False], 'R'), ([True, False, False], 'R'),
                           ([True, True, True], 'Y'), ([False, False, False], 'R')]:
+        flags = flags + [False] * (len(item['curr']) - len(flags))
         change = edits(doc)
         for action, checked in zip(change['items'][idx]['curr'], flags):
             action['checked'] = checked
@@ -102,6 +104,29 @@ def test_mixer_requires_owner_selection_before_credit(client, rag_flow, monkeypa
         doc = client.get(path, headers=headers).json()
         assert doc['items'][idx]['signal'] == signal
         assert [a['checked'] for a in doc['items'][idx]['curr']] == flags
+
+
+def test_fryer_all_controls_roundtrip(client, rag_flow):
+    headers, _ = rag_flow
+    doc = create(client, rag_flow)
+    url = f"/evals/{doc['eval_no']}"
+    index = next(i for i, item in enumerate(doc['items']) if item['authoring']['row']['scenario_id'] == 'FRY')
+    item = doc['items'][index]
+    options = item['authoring']['control_options']
+    assert 'FRY-C7' in options.values()
+    assert not any(action['checked'] for action in item['curr'])
+    assert item['signal'] == 'Y'
+    for include_c7, expected in [(False, 'Y'), (True, 'G')]:
+        body = edits(doc)
+        for action in body['items'][index]['curr']:
+            action['checked'] = include_c7 or options[action['text']] != 'FRY-C7'
+        saved = client.put(url, headers=headers, json=body)
+        assert saved.status_code == 200, saved.text
+        doc = client.get(url, headers=headers).json()
+        reopened = doc['items'][index]
+        assert reopened['signal'] == saved.json()['items'][index]['signal'] == expected
+        assert reopened['curr'] == saved.json()['items'][index]['curr']
+        assert [a['checked'] for a in reopened['curr']] == [a['checked'] for a in body['items'][index]['curr']]
 
 
 def law_hit(sid):

@@ -20,6 +20,7 @@
   위험요인마다 법령 1개(가장 가까운 조문 1순위 → 카드 기재 법령 → 없음).
 """
 import datetime
+import os
 import json
 import re
 import statistics
@@ -162,7 +163,10 @@ class Engine:
             raise ValueError(f"mode는 {', '.join(RULES)} 중 하나입니다.")
         self.mode, self.rule = mode, RULES[mode]
         data_dir = Path(data_dir)
-        self.as_of = as_of or datetime.date.today().isoformat()
+        mapping_path = os.getenv("SAFET_LAW_MAPPING_V2")
+        bundle = json.loads(Path(mapping_path).read_text(encoding="utf8")) if mapping_path else None
+        self.as_of = (as_of or os.getenv("RISK_LAW_AS_OF")
+                      or (bundle["as_of"] if bundle is not None else datetime.date.today().isoformat()))
         self.docs, self.units = load_laws(data_dir)
         self.cards, self.card_meta = load_cards(card_file or data_dir / "risk_card_data.md")
         supplement, supplement_meta = load_cards(HERE / "vehicle_fire_card.jsonl")
@@ -201,11 +205,8 @@ class Engine:
         self.controls = None  # 대책 → 기준 조치 연결(control_map.ControlMapper). 서비스 위험도 계산용 ID를 붙인다.
         if mode == "hybrid":
             self._load_semantic(model, index_dir or HERE / ".index", log)
-        import os
         self.precomputed = None
-        mapping_path = os.environ.get("SAFET_LAW_MAPPING_V2")
-        if mapping_path:
-            bundle = json.loads(Path(mapping_path).read_text(encoding="utf8"))
+        if bundle is not None:
             if (bundle["version"] != 2 or bundle["as_of"] != self.as_of
                     or bundle["source_hashes"] != [d["sha256"] for d in self.docs]
                     or bundle.get("supplement_hash") != self.card_meta.get("supplement",{}).get("sha256")
