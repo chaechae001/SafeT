@@ -434,3 +434,35 @@ def test_initial_signal_uses_policy_without_changing_saved_controls():
     assert FRY == original
     assert risk_law.initial_signal({}) == 'N'
     assert risk_law.initial_signal(dict(FRY, policy_version='unknown')) == 'N'
+
+@pytest.mark.parametrize(("tokenizer", "first_fryer_card"), [("kiwi", "FOOD-04-C1"), ("regex", "OPS-19-C1")])
+def test_equipment_fryer_law_uses_report_without_changing_machine_identity(monkeypatch, tokenizer, first_fryer_card):
+    from ai.risk_law_search.engine import Engine
+    from ai.risk_law_search.scenario_map import ScenarioLinker
+    from services import law_editor
+
+    monkeypatch.setenv("SAFET_LAW_MAPPING_V2", str(ROOT / "contracts/cards_law_mapping_v2.json"))
+    if tokenizer == "kiwi":
+        pytest.importorskip("kiwipiepy")
+    engine = Engine(ROOT / "docs/chroma", mode="keyword", tokenizer=tokenizer,
+                    as_of="2026-11-26", log=lambda _: None)
+    engine.scenarios = ScenarioLinker()
+    for text, voice, expected in (
+        ("튀김기 기름에 불이 붙었어요", "", ["제243조제2항"]),
+        ("", "튀김유에 불이 났어요", ["제243조제2항"]),
+        ("", "", []),
+        ("튀김기에 기름이 튀었어요", "", []),
+        ("튀김기 기름에 불이 붙은 적이 없어요", "", []),
+        ("튀김기 기름을 바꿨어요. 오븐에서 불이 났어요", "", []),
+    ):
+        result = engine.analyze(text, voice, machines=["튀김기"])
+        machine = next(u for u in result["units"] if u["source"] == "MACHINE")
+        hit = next(r for r in machine["risks"] if r["scenario"]["scenario_id"] == "FRY")
+        assert hit["card_id"] == first_fryer_card
+        assert [l["locator"] for l in hit["law_candidates"]] == expected
+        row = risk_law.rows({"units":[dict(machine, risks=[hit])]}, CAT)[0][0]
+        card = row["risk_law"]["card"]
+        assert card["input_text"] == "튀김기"
+        item = {"catalog": {"risk_law": row["risk_law"]}}
+        law_editor.add_draft_recommendations(item, "2026-12-07")
+        assert [l["locator"] for l in law_editor.choices(item)] == expected

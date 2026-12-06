@@ -43,7 +43,8 @@ def reviewed_paragraphs(card):
         # Article 133 explicitly excludes elevators. Article 135 addresses overload.
         yield "dumbwaiter_overload", "art135:p0"
 
-    if "튀김기" in title and "폭발" in title and "기름" in narrative:
+    if (("튀김기" in title and "폭발" in title and "기름" in narrative)
+            or "식용유에 착화되어 화재 발생" in title):
         yield "fryer_oil_fire", "art243:p2"
     if "반죽기" in title and "끼임" in title:
         yield "dough_mixer_in_motion", "art87:p8"
@@ -100,7 +101,7 @@ def apply_reviewed_duties(bundle, cards, units):
                 if candidate["id"] not in ids and (not required or any(t in narrative for t in required)):
                     alternatives.append(candidate)
             row.update(status="MATCH", candidates=(direct + alternatives)[:3])
-    bundle["reviewed_duty_version"] = 5
+    bundle["reviewed_duty_version"] = 6
     return bundle
 
 # Mixed cards also cover ordinary splashes, cleaning and idle equipment.
@@ -114,6 +115,22 @@ INPUT_EVIDENCE = {
 
 # In this edition both paragraphs define equipment classes, without a duty.
 DEFINITION_ONLY = {"law:02@20260302:art132:p1", "law:02@20260302:art132:p2"}
+
+
+# Only an observed fire explicitly located in fryer oil can supply evidence to
+# a machine-only row. Do not borrow a fire elsewhere in the kitchen.
+FRYER_FIRE_REPORT = re.compile(
+    r"(?:튀김기(?:의|에\s*있는)?\s*(?:식용유|기름)|튀김유)(?:에서|에|가|이)?\s*"
+    r"(?:불이?\s*(?:붙었|났)|화재가?\s*발생했|발화했)"
+    r"(?:어요|습니다|다|음)?[.!。\s]*$"
+)
+
+
+def reported_fryer_fire(units):
+    for unit in units:
+        if unit["source"] in ("TEXT", "VOICE") and FRYER_FIRE_REPORT.search(unit["text"]):
+            return unit["text"]
+    return ""
 
 
 def applicable_candidates(candidates, input_text):

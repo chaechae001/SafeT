@@ -406,3 +406,23 @@
    ========================================================= */
 /* 이번 평가에만 추가한(미등록) 기기 배지: 등록 기기와 구분되게 회색 */
 .page-draft .machine-badge--extra { background: var(--c-surface-muted); color: var(--c-text-sub); }
+
+/* Draft review controls */
+.review-disclosure summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
+.review-disclosure label { display: block; padding: 6px 0; }
+#law-editor {
+  box-sizing: border-box; width: min(440px, calc(100% - 32px)); max-height: 85dvh;
+  margin: auto; padding: 20px; overflow: auto; color: inherit;
+  background: var(--c-surface); border: 1px solid var(--c-line-strong); border-radius: 16px;
+  box-shadow: 0 12px 36px rgba(20, 28, 36, .16);
+}
+#law-editor[open] { display: grid; gap: 16px; }
+#law-choices, .law-editor-field { display: grid; gap: 8px; min-width: 0; }
+#law-editor .btn { white-space: normal; overflow-wrap: anywhere; }
+#law-editor h3, #law-editor p { margin: 0; }
+#law-editor :is(#law-choices, #law-message):empty { display: none; }
+#law-editor::backdrop { background: rgba(20, 28, 36, .44); }
+.law-editor-actions {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px;
+  padding-top: 8px; border-top: 1px solid var(--c-line);
+}

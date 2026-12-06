@@ -373,11 +373,15 @@
     var art = (l.locator || '').match(/^제\d+조(의\d+)?/);
     return 'https://www.law.go.kr/법령/' + encodeURIComponent((l.name || '').replace(/\s+/g, '')) + (art ? '/' + encodeURIComponent(art[0]) : '');
   }
+  function lawChoiceCount(it) {
+    var ref = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law) || {};
+    return Math.min(3, (ref.candidates || []).length);
+  }
   function renderLaw(it) {
     var l = SafeT.catalogAI.lawOf(it);
     // 버튼에는 조문·제목(짧게 알아보기 쉬운 정보), 법령 이름은 창에서
-    $('#d-law-open-name').text(l ? ([l.locator, l.title].filter(Boolean).join(' ') || l.name) : '적용 조문 확인 필요');
-    $('#d-law-open').attr('aria-label', l ? '관련 근거: ' + l.name + ' ' + (l.locator || '') + ' 보기' : '관련 근거 없음');
+    $('#d-law-open-name').text(l ? ([l.locator, l.title].filter(Boolean).join(' ') || l.name) : (lawChoiceCount(it) ? '추천 법령 ' + lawChoiceCount(it) + '개 · 선택 필요' : '적용 조문 확인 필요'));
+    $('#d-law-open').attr('aria-label', l ? '관련 근거: ' + l.name + ' ' + (l.locator || '') + ' 보기' : $('#d-law-open-name').text());
     $('#d-law-open').toggleClass('is-empty', !l);
   }
   function openLaw() {
@@ -385,7 +389,7 @@
     var l = SafeT.catalogAI.lawOf(it), $b = $('#law-modal-body').empty();
     if (!l) {
       var ref = it.law_reference || (it.catalog && it.catalog.risk_law && it.catalog.risk_law.law) || {};
-      $('<p>').text(ref.clarification || '현재 입력으로 직접 적용할 조항을 확인하기 어렵습니다.').appendTo($b);
+      $('<p>').text(lawChoiceCount(it) ? '추천 법령을 확인하고 적용할 조항을 선택해 주세요.' : (ref.clarification || '현재 입력으로 직접 적용할 조항을 확인하기 어렵습니다.')).appendTo($b);
     } else {
       $('<p class="law-modal__name">').text(l.name).appendTo($b);
       if (l.locator || l.title) $('<p class="law-modal__article">').text([l.locator, l.title].filter(Boolean).join(' · ')).appendTo($b);
@@ -1053,7 +1057,9 @@
       }
       if($('#rag-status-panel .candidate-exclusion:not(:checked)').length){
         SafeT.closeModal(true);
-        SafeT.toast('실제 작업이거나 아직 확인하지 않은 후보가 있어 확정을 보류합니다.');
+        var review = $('#rag-status-panel details').prop('open', true);
+        review.find('summary').trigger('focus');
+        SafeT.toast('추가 작업을 확인한 뒤 평가표를 확정해 주세요.');
         return;
       }
       for (var i = 0; i < items.length; i += 1) {

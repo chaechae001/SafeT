@@ -120,8 +120,17 @@
       ]
     },
     "FOOD-04-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art243:p2",
+          "article_title": "소화설비",
+          "summary": "② 제1항의 소화설비는 건축물등의 규모ㆍ넓이 및 취급하는 물질의 종류 등에 따라 예상되는 폭발이나 화재를 예방하기에 적합하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "fryer_oil_fire"
+        }
+      ]
     },
     "FOOD-04-H1": {
       "status": "MATCH",
@@ -998,5 +1007,5 @@
     }
   },
   "scope_policy": "direct-duty-v1",
-  "reviewed_duty_version": 5
+  "reviewed_duty_version": 6
 }
