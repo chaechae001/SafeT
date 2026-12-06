@@ -35,6 +35,17 @@ class ReviewedDutyTests(unittest.TestCase):
         self.assertEqual(applicable_candidates([fall, hood], "연기가 잘 빠지지 않음"), [hood])
         self.assertEqual(applicable_candidates([fall, hood], "발판에서 떨어질 위험과 연기"), [fall, hood])
 
+    def test_new_duties_require_input_evidence(self):
+        for rule, yes, no in (
+            ("fryer_oil_fire", "튀김유에 불이 붙었어요", ["튀김 기름이 튀어요", "튀김유에 불이 붙은 적이 없어요"]),
+            ("dough_mixer_in_motion", "반죽기가 가동 중일 때 손을 넣어요", ["절단기를 청소해요", "반죽기에 손을 넣지 않아요"]),
+            ("noodle_roller_entanglement", "제면기 롤에 손가락이 말려요", ["제면기를 보관해요", "종이 롤에 손이 말려요"]),
+        ):
+            candidate = {"rule": rule}
+            self.assertEqual(applicable_candidates([candidate], yes), [candidate])
+            for text in no:
+                self.assertEqual(applicable_candidates([candidate], text), [])
+
     def test_nearby_unrelated_activities(self):
         for title, text in [
             ("이륜차 배달", "빗길 도로에서 미끄러짐"),

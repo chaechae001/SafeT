@@ -69,9 +69,22 @@ LIFT = re.compile(r"승강기|덤웨이터|엘리베이터")
 OVERLOAD = re.compile(r"과적|과부하|(?:정격|적재|허용)?하중.{0,6}(?:초과|넘)|(?:짐|음식|그릇|화물|물건).{0,12}(?:너무\s*많이|과도하게|한도.{0,3}넘)")
 
 
+CART = re.compile(r"대차|손수레|운반\s*카트|핸드카트|손카트|카트")
+CART_MOVING = re.compile(r"밀(?:고|어|며|었|다)|밀어요|밀다가|밉니다|끌(?:고|어|며)|끕니다|카트로|대차로|수레로")
+CART_UNUSED = re.compile(r"(?:대차|수레|카트)(?:는|를|가|도)?\s*(?:없이|없어|안\s*(?:쓰|써|밀)|쓰지|사용하지)")
+
+
+def moving_cart(text):
+    return bool(CART.search(text) and CART_MOVING.search(text) and not CART_UNUSED.search(text))
+
+
 def card_context_terms(text):
     """Use work context to translate everyday descriptions into card vocabulary."""
     terms = []
+    if moving_cart(text):
+        terms.append("운반대차 운반용 기구 이동대차")
+        if re.search(r"높이|높게|과적|편하중|쏠리|무리하게 쌓", text):
+            terms.append("과적재 편하중 운반물 떨어짐")
     if RIDING.search(text):
         if HELMET_MISSING.search(text):
             terms.append("승차용 안전모 개인 보호구 미착용")
@@ -230,12 +243,18 @@ class Engine:
         require_license_evidence = RIDING.search(original) and not re.search(r"면허|무자격", original)
         load_only = (LIFT.search(original) and OVERLOAD.search(original)
                      and not re.search(r"탑승|올라타|끼[임이였]|끼어|협착|출입문|손|몸|신체", original))
+        cart_used = moving_cart(original)
+        cart_only = cart_used and not re.search(r"들어|들고|들었|들다가|들어서|들어올|내려놓", original)
         scoped = []
         for row in rows:
             card = self.search_cards[row[0]]
             if card["id"] == VEHICLE_CARD and not vehicle:
                 continue
             if card["id"] != VEHICLE_CARD and vehicle and not kitchen:
+                continue
+            if cart_used and not LIFT.search(original) and LIFT.search(card["title"] + " " + card["section"]):
+                continue
+            if cart_only and not CART.search(card["text"]) and re.search(r"중량물|들어 올|들어올|혼자 들", card["title"]):
                 continue
             if require_license_evidence and "면허" in card["title"]:
                 continue

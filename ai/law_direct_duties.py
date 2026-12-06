@@ -25,6 +25,13 @@ def reviewed_paragraphs(card):
         # Article 133 explicitly excludes elevators. Article 135 addresses overload.
         yield "dumbwaiter_overload", "art135:p0"
 
+    if "튀김기" in title and "폭발" in title and "기름" in narrative:
+        yield "fryer_oil_fire", "art243:p2"
+    if "반죽기" in title and "끼임" in title:
+        yield "dough_mixer_in_motion", "art87:p8"
+    if "제면기" in title and "롤" in title and "말림" in title:
+        yield "noodle_roller_entanglement", "art87:p1"
+
     if "통로" in title and "장애물" in title and re.search(r"걸려|넘어", narrative):
         yield "obstructed_passage", "art22:p1"
     if "가스" in title and re.search(r"누출", narrative) and "폭발" in title:
@@ -71,11 +78,30 @@ def apply_reviewed_duties(bundle, cards, units):
                 if candidate["id"] not in ids and (not required or any(t in narrative for t in required)):
                     alternatives.append(candidate)
             row.update(status="MATCH", candidates=(direct + alternatives)[:3])
-    bundle["reviewed_duty_version"] = 3
+    bundle["reviewed_duty_version"] = 4
     return bundle
 
+# Mixed cards also cover ordinary splashes, cleaning and idle equipment.
+# Require independent evidence in the input before exposing these paragraphs.
+INPUT_EVIDENCE = {
+    "fryer_oil_fire": (r"튀김|식용유|기름", r"불(?:이|을)?\s*(?:붙었|붙은|났|나서)|발화|화재(?:가)?\s*(?:발생|났)"),
+    "dough_mixer_in_motion": (r"반죽기|혼합기|혼화기", r"돌아가는|회전\s*중|가동\s*중|작동\s*중", r"손(?:가락)?(?:을|이|으로)?\s*(?:넣|닿|끼)|접촉|끼임|말려"),
+    "noodle_roller_entanglement": (r"제면기|국수\s*기계", r"롤|회전축", r"말려|말림|끼일|끼임|끼었|끼였"),
+}
+
+
 def applicable_candidates(candidates, input_text):
-    """Separate fall exposure from ventilation failure on a combined hood card."""
+    """Require the working conditions recorded for each conditional recommendation."""
+    # Negated reported hazards must not inherit the positive example's citation.
+    denied = set()
+    if re.search(r"(?:불.{0,5}붙은|화재가? 발생한) 적이? 없|발화하지 않", input_text):
+        denied.add("fryer_oil_fire")
+    if re.search(r"손.{0,5}(?:넣지 않|안 넣)|가동하지 않", input_text):
+        denied.add("dough_mixer_in_motion")
+    if re.search(r"(?:말려들|말려 들어가|끼이)지 않", input_text):
+        denied.add("noodle_roller_entanglement")
+    candidates = [c for c in candidates if c.get("rule") not in denied
+                  if all(re.search(pattern, input_text) for pattern in INPUT_EVIDENCE.get(c.get("rule"), ()))]
     if not any(c.get("rule") == "elevated_cleaning" for c in candidates):
         return candidates
     fall_work = re.search(r"올라|딛고|발판|추락|떨어|높은 곳|높은곳", input_text)

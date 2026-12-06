@@ -33,6 +33,14 @@ class CardContextTests(unittest.TestCase):
         self.assertIn(self.cards("덤웨이터 출입문에 손이 끼였어요")[0],
                       {"OPS-22-C1", "FOOD-07-C2", "FOOD-07-H1"})
 
+    def test_cart_and_manual_handling(self):
+        for text in ("대차에 식자재를 높이 쌓아서 밀고 다녀요", "손수레를 밀어요"):
+            cards = self.cards(text)
+            self.assertIn(cards[0], {"FOOD-11-H2", "OPS-03-H3"})
+            self.assertNotIn("FOOD-11-H1", cards)
+        self.assertIn("FOOD-11-H1", self.cards("식자재를 직접 들어 올려 카트에 싣고 밀어요"))
+        self.assertFalse(card_context_terms("대차 없이 무거운 쌀 포대를 혼자 들어 옮겨요"))
+
     def test_unrelated_context(self):
         for text in ("비 오는 날 바닥을 닦아요", "대차에 짐을 너무 많이 실어요", "오토바이 헬멧을 쓰고 있어요"):
             with self.subTest(text=text):

@@ -558,16 +558,34 @@
       ]
     },
     "OPS-04-H1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art87:p8",
+          "article_title": "원동기ㆍ회전축 등의 위험 방지",
+          "summary": "⑧ 사업주는 분쇄기ㆍ파쇄기ㆍ마쇄기ㆍ미분기ㆍ혼합기 및 혼화기 등(이하 “분쇄기등”이라 한다)을 가동하거나 원료가 흩날리거나 하여 근로자가 위험해질 우려가 있는 경우 해당 부위에 덮개를 설치하는 등 필요한 조치를 해야 하며, 분쇄기등의 가동 중 덮개를 열어야 하는 경우에는 다음 각 호의 어느 하나 이상에 해당하는 조치를 해야 한다.<개정 2024. 6. 28.>\n1. 근로자가 덮개를 열기 전에 분쇄기등의 가동을 정지하도록 할 것\n2. 분쇄기등과 덮개 간에 연동장치를 설치하여 덮개가 열리면 분쇄기등이 자동으로 멈추도록 할 것\n3. 분쇄기등에 광전자식 방호장치 등 감응형(感應形) 방호장치를 설치하여 근로자의 신체가 위험한계에 들어가게 되면 분쇄기등이 자동으로 멈추도록 할 것",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "dough_mixer_in_motion"
+        }
+      ]
     },
     "OPS-04-H2": {
       "status": "NO_LAW",
       "candidates": []
     },
     "OPS-04-H3": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art87:p1",
+          "article_title": "원동기ㆍ회전축 등의 위험 방지",
+          "summary": "제87조(원동기ㆍ회전축 등의 위험 방지) ① 사업주는 기계의 원동기ㆍ회전축ㆍ기어ㆍ풀리ㆍ플라이휠ㆍ벨트 및 체인 등 근로자가 위험에 처할 우려가 있는 부위에 덮개ㆍ울ㆍ슬리브 및 건널다리 등을 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "noodle_roller_entanglement"
+        }
+      ]
     },
     "OPS-04-H4": {
       "status": "MATCH",
@@ -805,8 +823,17 @@
       ]
     },
     "OPS-19-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art243:p2",
+          "article_title": "소화설비",
+          "summary": "② 제1항의 소화설비는 건축물등의 규모ㆍ넓이 및 취급하는 물질의 종류 등에 따라 예상되는 폭발이나 화재를 예방하기에 적합하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "fryer_oil_fire"
+        }
+      ]
     },
     "OPS-20-H1": {
       "status": "NO_LAW",
@@ -972,5 +999,5 @@
     }
   },
   "scope_policy": "direct-duty-v1",
-  "reviewed_duty_version": 3
+  "reviewed_duty_version": 4
 }
