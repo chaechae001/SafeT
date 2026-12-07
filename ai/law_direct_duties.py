@@ -21,7 +21,13 @@ def object_fall_context(text):
     overhead = (re.search(r"선반|찬장", text) and re.search(r"머리\s*위|어깨\s*(?:위|높이)|높은", text)
                 and re.search(r"꺼내|꺼낼|내리|내릴", text) and re.search(r"보이지\s*않|안\s*보|흔들|떨어", text))
     dropped = re.search(r"(?:손잡이|물건|상자|박스|용기|대야|그릇|냄비|팬).{0,12}(?:빠져|빠지면서|놓쳐|미끄러져).{0,12}떨어", text)
-    return bool(stacked or edge or overhead or dropped)
+    # A loose load moving towards a person differs from the operator falling off a cart.
+    towards_worker = re.search(r"(?:직원|근로자|작업자|사람)\s*(?:쪽|위|에게|[을를]\s*향해)", text)
+    unsecured = re.search(r"고정(?:되지|하지)\s*않|미고정|흔들|기울", text)
+    falls = (re.search(r"떨어(?:진|질|졌|져)|낙하(?:한다|할|했)", text)
+             and not re.search(r"떨어진\s*적.{0,3}없|낙하하지\s*않", text))
+    from_storage = re.search(r"선반|찬장|(?:대차|수레|카트).{0,12}(?:위|싣|실린|적재)", text)
+    return bool(stacked or edge or overhead or dropped or (from_storage and unsecured and falls and towards_worker))
 
 
 def reviewed_paragraphs(card):
@@ -138,7 +144,7 @@ def apply_reviewed_duties(bundle, cards, units):
 # Mixed cards also cover ordinary splashes, cleaning and idle equipment.
 # Require independent evidence in the input before exposing these paragraphs.
 INPUT_EVIDENCE = {
-    "accessible_damaged_wire": (r"닿|접촉|만지|손이|통행|지나",),
+    "accessible_damaged_wire": (r"닿|접촉|만지|손이|통행|지나|(?:전선|케이블|배선)(?:을|를)?\s*(?:잡을|쥘)\s*수\s*있|(?:전선|케이블|배선)(?:을|를)?\s*(?:잡았|잡아|잡는|쥐었)",),
     "unstable_work_platform": (r"발판", r"흔들|휘청|불안정|기울", r"그\s*위에서|발판\s*위에서|올라|딛고|밟고"),
     "mixer_cover_open": (r"반죽기|혼합기|혼화기|버무림기", r"가동\s*중|돌아가|회전\s*중|멈추기\s*전",
                          r"덮개.{0,10}(?:열고|연\s*채|열어|없|제거)"),
@@ -147,7 +153,7 @@ INPUT_EVIDENCE = {
                               r"(?:통\s*(?:벽|안쪽|안)|개구부|투입구).{0,18}(?:긁|넣|닿|접촉)"),
     "dumbwaiter_passenger": (r"덤웨이터|소형\s*화물용\s*(?:엘리베이터|승강기)|음식\s*운반용\s*승강기",
                             r"탑승(?:해|했|하였|합니|하여|한 채| 중)|(?:사람|직원|근로자)(?:이|가)?\s*(?:직접\s*)?타고"),
-    "dumbwaiter_overload": (r"덤웨이터|승강기|엘리베이터", r"(?:하중|한도|용량).{0,10}(?:넘겨|넘겼|초과해|초과했|초과하여)|(?:짐|화물)을?\s*너무\s*많이\s*실|과적(?:했|해|하여)"),
+    "dumbwaiter_overload": (r"덤웨이터|승강기|엘리베이터|(?:화물|산업)\s*용\s*리프트", r"(?:하중|한도|용량).{0,10}(?:넘겨|넘겼|초과해|초과했|초과하여)|(?:짐|화물)을?\s*너무\s*많이\s*실|과적(?:했|해|하여)"),
     "carrier_underneath": (r"운반구|리프트", r"(?:바로\s*)?(?:밑|아래)(?:에서|에|로).{0,12}(?:들어|출입|있|작업)"),
     "open_stair_rail": (r"계단", r"개방|열린\s*측면|트인\s*측면", r"난간.{0,8}(?:없|파손|빠졌|떨어졌|미설치)"),
     "bulk_hot_splash": (r"다량(?:의)?\s*고열물|용광로|용선로|유리\s*용해로", r"비산|유출|튀어|튀었|튀는|쏟아"),
@@ -177,8 +183,79 @@ def reported_fryer_fire(units):
     return ""
 
 
+# These are complete statements about a communication or a schedule. A bare
+# word such as "교육" or "계획" can also occur in an actual incident report.
+_TIME = r"(?:(?:다음|이번|지난)\s*(?:주|달)(?:에)?\s+|(?:오늘|내일|어제)\s+)?"
+_TOPIC = r"(?:(?!\S*(?:다가|는데|면서|져|새서|되어|해서|어서|아서|났고)\s)[가-힣A-Za-z0-9·-]+\s+){0,2}"
+_STAFF = r"(?:(?:새로\s*온|처음\s*온|신입|새)\s*)?(?:직원|작업자|근로자)(?:들)?에게\s+"
+_ADMIN_ACTION = r"(?:한다|했다|합니다|했습니다|해요|했어요)"
+_COMMUNICATION_ONLY = tuple(re.compile(pattern) for pattern in (
+    _TIME + _TOPIC + r"(?:교육|훈련|점검|회의)\s*(?:일정|시간|날짜)(?:을|를)?\s*"
+    r"(?:논의|공유|협의|조율)" + _ADMIN_ACTION,
+    _TOPIC + r"(?:점검|교육|훈련|회의)(?:을|를)?\s*(?:달력|일정표)에\s*(?:표시|기록)" + _ADMIN_ACTION,
+    _TOPIC + r"(?:위치|장소)(?:를|을)?\s*" + _STAFF + r"알려\s*(?:줬다|주었다|줬어요|주었습니다)",
+    r"(?:일하기\s*편하도록\s+)?" + _TOPIC + r"(?:위치|배치|장소)(?:를|을)?\s*(?:논의|협의)" + _ADMIN_ACTION,
+    _TOPIC + r"(?:정리|청소|준비)하는\s*(?:순서|절차)(?:를|을)?\s*(?:메모|기록)" + _ADMIN_ACTION,
+    _STAFF + r"(?:주방|매장|창고|현장|작업장)(?:을|를)\s*(?:안내|소개)" + _ADMIN_ACTION,
+    _TOPIC + r"(?:작업|절차|장비|설비)(?:에\s*(?:관해|대해)|의)?\s*(?:더\s+)?"
+    r"설명을?\s*듣고\s*싶(?:다|어요|습니다)",
+    r"(?:불이?\s*(?:난다면|나면)|(?:화재|사고)가?\s*발생(?:한다면|하면))\s*"
+    r"(?:어떻게\s*(?:할지|대응할지)|대응\s*방법을?)\s*(?:토론|논의)(?:만)?\s*" + _ADMIN_ACTION,
+))
+
+
+# Match whole statements. Merely mentioning a photo or a manual does not
+# invalidate a worker's separate observation of a hazard.
+_DRAWING = r"(?:평면도|배치도|설계도면|설계도|도면)"
+_MANUAL = r"(?:설명서|매뉴얼|안내서|교재|교육\s*자료)"
+_MEDIA = r"(?:사진|영상|이미지|그림)"
+_UNKNOWN = (
+    r"(?:(?:알|확인할|판단할|판별할)\s*(?:수|수가)\s*없(?:다|어요|습니다|음|지만)|"
+    r"(?:확인|판단|판독)(?:이|은)?\s*(?:어렵(?:다|습니다)|어려워요|불가(?:하다|합니다)?))"
+)
+_NAME = r"(?:이름|명칭|위치|배치)"
+_EXAMPLE = r"(?:예시|예제|견본|샘플)(?:일\s*뿐)?(?:이다|다|입니다|예요|에요|[이]?지만)"
+_REFERENCE_ONLY = tuple(re.compile(pattern) for pattern in (
+    _TOPIC + _DRAWING + r"에(?:는)?\s*" + _TOPIC + _NAME + r"(?:을|를|만)?\s*"
+    r"(?:적었(?:다|어요|습니다|지만)|(?:기록|표기|기입|표시)(?:했지만|" + _ADMIN_ACTION + r"))",
+    _TOPIC + _MEDIA + r"(?:은|는|이|가)?\s*(?:제품\s*|사용\s*)?" + _MANUAL
+    + r"(?:에(?:서)?|의)\s*(?:(?:있던|나온|나오는|실린|가져온)\s*)?" + _EXAMPLE,
+    _TOPIC + _MANUAL + r"(?:에|의)\s*(?:(?:실린|나온|있는)\s*)?" + _TOPIC
+    + _MEDIA + r"(?:은|는|이|가)?\s*" + _EXAMPLE,
+    _TOPIC + r"(?:제품\s*|사용\s*)?" + _MANUAL + r"(?:의|에\s*(?:실린|나온))?\s*" + _EXAMPLE,
+    _TOPIC + r"(?:(?:상태|여부)(?:는|를|가)?\s*)?(?:(?:찍힌|촬영된|첨부된)\s*)?"
+    + _MEDIA + r"(?:만으로(?:는)?|만\s*(?:봐서는|보고(?:는)?))\s*" + _TOPIC
+    + r"(?:(?:상태|여부)(?:를|는|가)?\s*)?" + _UNKNOWN,
+))
+
+
+# Only plain housekeeping pledges, movement reminders and generic readiness
+# checks qualify. In particular, checking a named safeguard is not generic.
+_ROUTINE_START = (r"(?:(?:오늘|내일|평소)(?:은|는|에)?\s+|"
+                  r"(?:점심(?:시간)?|영업|근무|작업|조리|개점|마감)\s*(?:시작\s*)?(?:전|후)(?:에|에는)?\s+)?")
+_WALK_AREA = r"(?:(?:복도|통로|매장|주방|작업장)(?:에서(?:는)?|에서는|를|에선)\s+)?"
+_ROUTINE_END = r"(?:한다|했다|합니다|했습니다|해요|했어요|하지만|했지만|했고|했는데|했더니)"
+_GENERAL_ONLY = tuple(re.compile(pattern) for pattern in (
+    _ROUTINE_START + r"(?:정리\s*정돈|청결|안전|정돈)(?:에|에도)\s*(?:더\s*)?"
+    r"신경(?:을)?\s*(?:쓴다|썼다|씁니다|써요|썼어요|쓰겠다|쓰겠습니다|쓰지만|썼지만|썼는데)",
+    _ROUTINE_START + _WALK_AREA + r"(?:천천히|조심해서|안전하게)\s*(?:걷|걸어가|다니|이동하)자"
+    r"(?:고\s*(?:했(?:다|어요|습니다|지만|는데)|말" + _ROUTINE_END + r")|는\s*"
+    r"(?:이야기|얘기|말|안내)(?:를|을)?\s*" + _ROUTINE_END + r")?",
+    _ROUTINE_START + r"(?:작업\s*|영업\s*|조리\s*)?(?:준비\s*상태|준비\s*상황|전반적인\s*상태)"
+    r"(?:를|만)?\s*(?:한\s*번\s*)?(?:확인|점검)(?:" + _ROUTINE_END + r"|해\s*보니)",
+))
+_NO_FIELD_OBSERVATION = _REFERENCE_ONLY + _COMMUNICATION_ONLY + _GENERAL_ONLY
+
+
+def lacks_field_observation(text):
+    statement = text.strip().rstrip(".!?。").rstrip()
+    return any(pattern.fullmatch(statement) for pattern in _NO_FIELD_OBSERVATION)
+
+
 def applicable_candidates(candidates, input_text):
     """Require the working conditions recorded for each conditional recommendation."""
+    if lacks_field_observation(input_text):
+        return []
     # Negated reported hazards must not inherit the positive example's citation.
     denied = set()
     if not damaged_wiring(input_text):
@@ -201,7 +278,7 @@ def applicable_candidates(candidates, input_text):
 
     if re.search(r"수리|조정|점검|탑승(?:하지|한 적.{0,2}없)|타지\s*않|훈련\s*예시|가정:", input_text):
         denied.add("dumbwaiter_passenger")
-    if re.search(r"(?:넘|싣|초과하|과적하)지\s*(?:않|않게)|과적.{0,3}아니", input_text):
+    if re.search(r"(?:넘기?|싣|초과하|과적하|운행하|운전하|사용하)지\s*않|과적.{0,3}아니", input_text):
         denied.add("dumbwaiter_overload")
     if re.search(r"고열물.{0,10}(?:않|없)|튀지\s*않|훈련\s*예시|가정:", input_text):
         denied.add("bulk_hot_splash")
@@ -221,6 +298,13 @@ def applicable_candidates(candidates, input_text):
         denied.add("noodle_roller_entanglement")
     candidates = [c for c in candidates if c.get("id") not in DEFINITION_ONLY and c.get("rule") not in denied
                   if all(re.search(pattern, input_text) for pattern in INPUT_EVIDENCE.get(c.get("rule"), ()))]
+    # Removing debris by hand on a moving conveyor is machine servicing.
+    if (re.search(r"컨베이어|콘베이어|컨베어", input_text)
+            and re.search(r"가동\s*중|운전\s*중|작동\s*중|움직이는|돌아가는", input_text)
+            and re.search(r"이물질|잔여물|찌꺼기", input_text)
+            and re.search(r"손(?:으로|을\s*넣어).{0,10}(?:제거|빼|치우|꺼내)", input_text)
+            and not re.search(r"정지한\s*(?:뒤|후)|멈춘\s*(?:뒤|후)|제거하지|빼지\s*않", input_text)):
+        candidates.sort(key=lambda c: c.get("id") != "law:02@20260302:art92:p1")
     # After shutdown, a third party attempting to restart is the specific duty in §92(2).
     restart_duty = "law:02@20260302:art92:p2"
     if (any(c.get("id") == restart_duty for c in candidates)

@@ -142,6 +142,14 @@ def card_context_terms(text):
         terms.append("작업장 바닥 물기 미끄러짐 넘어짐")
     if object_fall_context(text) or LOOSE_COOKWARE_HANDLE.fullmatch(text.strip()):
         terms.append("보관 취급 상자 조리용기 물체 낙하 맞음")
+    # Match the hazardous part or task, instead of just the equipment name.
+    if re.search(r"혼합기|반죽기|교반기|믹서", text):
+        if (re.search(r"벨트|풀리|동력\s*전달부|회전축", text)
+                and re.search(r"노출(?:돼|되|된|되어)|덮개.{0,6}(?:없|미설치)|가드.{0,6}(?:없|미설치)", text)
+                and not re.search(r"노출되지|노출(?:돼|되어)\s*있지\s*않|덮개.{0,6}(?:있음|설치됨)", text)):
+            terms.append("동력전달부 속도조절부 가공부 안전가드 미설치")
+        if re.search(r"청소|정비|세척", text) and re.search(r"기동|스위치|재가동", text):
+            terms.append("혼합기 청소 작업 기계 운전 정지 전원 차단")
     if moving_cart(text):
         terms.append("운반대차 운반용 기구 이동대차")
         if re.search(r"높이|높게|과적|편하중|쏠리|무리하게 쌓", text):
@@ -624,14 +632,27 @@ class Engine:
     def split_units(self, text="", voice_text="", machines=()):
         """글·음성 전사문은 문장 단위, 등록 기기는 기기마다 한 단위로 나눈다. 같은 문장은 한 번만.
         낱말만 나열한 문장은 낱말마다(keyword=True), 나열형 연결 어미로 이어진 문장은 절마다(clause=True) 나눈다."""
+        from ai.law_direct_duties import lacks_field_observation
+
         units, seen = [], set()
         for source, label, content in (("TEXT", "작업 설명", text), ("VOICE", "음성 전사문", voice_text)):
             parts = [p.strip(" \t·-•") for p in SENTENCE.split(content or "")]
+            if self.precomputed is not None:
+                # An introductory reminder must not supply evidence to the field observation that follows.
+                scoped = []
+                for part in parts:
+                    clauses = re.split(r"(?:(?<=지만)|(?<=했고)|(?<=는데)|(?<=보니)|(?<=더니))[,，]?\s+", part, maxsplit=1)
+                    scoped.extend(clauses if len(clauses) == 2 and lacks_field_observation(clauses[0]) else [part])
+                parts = scoped
             n = 0
             for p in [p for p in parts if len(p) >= 2]:
-                words = None if VEHICLE_EQUIPMENT.search(p) or card_context_terms(p) else self.keyword_list(p)
-                pieces = [(w, "keyword") for w in words] if words else \
-                    [(c, "clause") for c in (self.clauses(p) or [])] or [(p, None)]
+                if self.precomputed is not None and lacks_field_observation(p):
+                    # Keep attribution and uncertainty attached even with morphological clause splitting.
+                    pieces = [(p, None)]
+                else:
+                    words = None if VEHICLE_EQUIPMENT.search(p) or card_context_terms(p) else self.keyword_list(p)
+                    pieces = [(w, "keyword") for w in words] if words else \
+                        [(c, "clause") for c in (self.clauses(p) or [])] or [(p, None)]
                 for piece, kind in pieces:
                     key = re.sub(r"\s+", " ", piece)
                     if key in seen:
