@@ -5,6 +5,7 @@ A model score is unavailable for a rule-sourced recommendation.
 """
 import re
 
+from ai.facility_hazards import FACILITY_HAZARDS
 from ai.electrical_context import damaged_wiring, water_at_outlet
 
 
@@ -33,6 +34,9 @@ def object_fall_context(text):
 def reviewed_paragraphs(card):
     narrative = card["title"] + " " + card["text"]
     title = card["title"]
+    if card.get("id") in FACILITY_HAZARDS:
+        yield card["id"], FACILITY_HAZARDS[card["id"]].paragraph
+        return
     if card.get("id") == "DAMAGED-WIRING":
         yield "accessible_damaged_wire", "art313:p1"
     if card.get("id") in {"OPS-03-H2", "OPS-07-H2"}:
@@ -91,7 +95,8 @@ def apply_reviewed_duties(bundle, cards, units):
         row = bundle["cards"].get(card["id"])
         if row is None:
             continue
-        original = row["candidates"]
+        # Dedicated facility cards have a single reviewed paragraph for the observed hazard.
+        original = [] if card["id"] in FACILITY_HAZARDS else row["candidates"]
         if card["id"] == "FOOD-11-H3":
             # This card describes a storage shelf. Article 87(6) concerns a turning lathe.
             original = [c for c in original if c["id"] != "law:02@20260302:art87:p6"]
@@ -282,7 +287,8 @@ def applicable_candidates(candidates, input_text):
     if lacks_field_observation(input_text):
         return []
     # Negated reported hazards must not inherit the positive example's citation.
-    denied = set()
+    denied = {c["rule"] for c in candidates if c.get("rule") in FACILITY_HAZARDS
+              and not FACILITY_HAZARDS[c["rule"]].matches(input_text)}
     if not damaged_wiring(input_text):
         denied.add("accessible_damaged_wire")
     if re.search(r"발판(?:의)?\s*끝|개구부|흔들리지|올라가지\s*않|올라서지\s*않|안정적", input_text):

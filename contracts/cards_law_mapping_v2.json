@@ -2,7 +2,7 @@
   "source_only": true,
   "version": 2,
   "as_of": "2026-11-26",
-  "supplement_hash": "5dd81b7895a53fe920ff23c42c387f2695f4c5d6c7f42f7f730886a4a671c7cb",
+  "supplement_hash": "1d6095549e35c60ea62e640ffa906c3f51bdda608b9262b6953557f892e924b2",
   "source_hashes": [
     "9ed9e67ecf7f56278e1f893e89e5e21fc6c005aa892520e0fb4dbd613ec75b55",
     "5b535e151c23a88a8e9ea85fea33016b34ae716ccfbb13403475da54e99ce3f5",
@@ -1091,6 +1091,58 @@
           "score": null,
           "source": "reviewed_duty",
           "rule": "accessible_damaged_wire"
+        }
+      ]
+    },
+    "UNPROTECTED-OPENING": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art43:p1",
+          "article_title": "개구부 등의 방호 조치",
+          "summary": "제43조(개구부 등의 방호 조치) ① 사업주는 작업발판 및 통로의 끝이나 개구부로서 근로자가 추락할 위험이 있는 장소에는 안전난간, 울타리, 수직형 추락방망 또는 덮개 등(이하 이 조에서 “난간등”이라 한다)의 방호 조치를 충분한 강도를 가진 구조로 튼튼하게 설치하여야 하며, 덮개를 설치하는 경우에는 뒤집히거나 떨어지지 않도록 설치하여야 한다. 이 경우 어두운 장소에서도 알아볼 수 있도록 개구부임을 표시해야 하며, 수직형 추락방망은 한국산업표준에서 정하는 성능기준에 적합한 것을 사용해야 한다.<개정 2019. 12. 26., 2022. 10. 18.>",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "UNPROTECTED-OPENING"
+        }
+      ]
+    },
+    "EXPOSED-LIVE-PANEL": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art301:p1",
+          "article_title": "전기 기계ㆍ기구 등의 충전부 방호",
+          "summary": "제301조(전기 기계ㆍ기구 등의 충전부 방호) ① 사업주는 근로자가 작업이나 통행 등으로 인하여 전기기계, 기구 [전동기ㆍ변압기ㆍ접속기ㆍ개폐기ㆍ분전반(分電盤)ㆍ배전반(配電盤) 등 전기를 통하는 기계ㆍ기구, 그 밖의 설비 중 배선 및 이동전선 외의 것을 말한다. 이하 같다)] 또는 전로 등의 충전부분(전열기의 발열체 부분, 저항접속기의 전극 부분 등 전기기계ㆍ기구의 사용 목적에 따라 노출이 불가피한 충전부분은 제외한다. 이하 같다)에 접촉(충전부분과 연결된 도전체와의 접촉을 포함한다. 이하 이 장에서 같다)하거나 접근함으로써 감전 위험이 있는 충전부분에 대하여 감전을 방지하기 위하여 다음 각 호의 방법 중 하나 이상의 방법으로 방호하여야 한다.\n1. 충전부가 노출되지 않도록 폐쇄형 외함(外函)이 있는 구조로 할 것\n2. 충전부에 충분한 절연효과가 있는 방호망이나 절연덮개를 설치할 것\n3. 충전부는 내구성이 있는 절연물로 완전히 덮어 감쌀 것\n4. 발전소ㆍ변전소 및 개폐소 등 구획되어 있는 장소로서 관계 근로자가 아닌 사람의 출입이 금지되는 장소에 충전부를 설치하고, 위험표시 등의 방법으로 방호를 강화할 것\n5. 전주 위 및 철탑 위 등 격리되어 있는 장소로서 관계 근로자가 아닌 사람이 접근할 우려가 없는 장소에 충전부를 설치할 것",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "EXPOSED-LIVE-PANEL"
+        }
+      ]
+    },
+    "BLOCKED-EMERGENCY-EXIT": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art18:p0",
+          "article_title": "비상구 등의 유지",
+          "summary": "제18조(비상구 등의 유지) 사업주는 비상구ㆍ비상통로 또는 비상용 기구를 쉽게 이용할 수 있도록 유지하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "BLOCKED-EMERGENCY-EXIT"
+        }
+      ]
+    },
+    "UNGUARDED-FAN": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art127:p0",
+          "article_title": "선풍기 등에 의한 위험의 방지",
+          "summary": "제127조(선풍기 등에 의한 위험의 방지) 사업주는 선풍기ㆍ송풍기 등의 회전날개에 의하여 근로자가 위험해질 우려가 있는 경우 해당 부위에 망 또는 울 등을 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "UNGUARDED-FAN"
         }
       ]
     }

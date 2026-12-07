@@ -31,6 +31,7 @@ from ai.law_direct_duties import applicable_candidates, object_fall_context, fry
 from .cards import card_context_text, card_law_text, card_search_text, load_cards
 from .laws import load_laws
 from .textindex import TextIndex, make_tokenizer
+from ai.facility_hazards import FACILITY_HAZARDS
 from ai.electrical_context import damaged_wiring, water_at_outlet
 
 HERE = Path(__file__).resolve().parent
@@ -132,7 +133,7 @@ DRY_WALKING_SURFACE = re.compile(
 
 def card_context_terms(text):
     """Use work context to translate everyday descriptions into card vocabulary."""
-    terms = []
+    terms = [hazard.search_terms for hazard in FACILITY_HAZARDS.values() if hazard.matches(text)]
     if damaged_wiring(text):
         terms.append("손상된 절연피복 배선 전선 접촉 감전")
     if water_at_outlet(text):
@@ -224,6 +225,12 @@ class Engine:
         self.search_cards = [c for c in self.cards if c["kind"] in ("checklist", "case")]
         self.card_index = TextIndex([card_search_text(c) for c in self.search_cards], self.tokenizer)
         self.card_context_index = TextIndex([card_context_text(c) for c in self.search_cards], self.tokenizer)
+        # Facility cards have explicit evidence requirements. Their vocabulary should
+        # affect document frequencies only when the corresponding search is enabled.
+        self.general_positions = [i for i, c in enumerate(self.search_cards) if c["id"] not in FACILITY_HAZARDS]
+        general = [self.search_cards[i] for i in self.general_positions]
+        self.general_terms = TextIndex([card_search_text(c) for c in general], self.tokenizer)
+        self.general_context = TextIndex([card_context_text(c) for c in general], self.tokenizer)
         self.model_info = None
         self.alt_law = None  # B 경로(law_kure.KureLawFinder). 서버가 붙인다.
         # 위험요인 법령(law) 정책: "card"(A, 카드 연결) | "topic_kure"(C, B 후보 + 위험유형 주제 확인).
@@ -259,7 +266,7 @@ class Engine:
                 rows.append([s.get(i, 0.0) for i in range(len(ids))])
         out = {}
         for i, cid in enumerate(ids):
-            order = sorted((j for j in range(len(ids)) if j != i and (cid == VEHICLE_CARD) == (ids[j] == VEHICLE_CARD)), key=lambda j: (-rows[i][j], j))
+            order = sorted((j for j in range(len(ids)) if j != i and ids[j] not in FACILITY_HAZARDS and (cid == VEHICLE_CARD) == (ids[j] == VEHICLE_CARD)), key=lambda j: (-rows[i][j], j))
             out[cid] = [ids[j] for j in order[:SIMILAR_K]]
         return out
 
@@ -306,7 +313,8 @@ class Engine:
         return ok, cut, best
 
     def _scoped_rank(self, original, expanded, qvec):
-        rows = self._card_rank(expanded, qvec)
+        observed_facilities = {cid for cid, hazard in FACILITY_HAZARDS.items() if hazard.matches(original)}
+        rows = self._card_rank(expanded, qvec, include_facilities=bool(observed_facilities))
         vehicle = bool(VEHICLE_EQUIPMENT.search(original))
         kitchen = bool(KITCHEN_ACTIVITY.search(original))
         require_license_evidence = RIDING.search(original) and not re.search(r"면허|무자격", original)
@@ -323,6 +331,8 @@ class Engine:
         scoped = []
         for row in rows:
             card = self.search_cards[row[0]]
+            if card["id"] in FACILITY_HAZARDS and card["id"] not in observed_facilities:
+                continue
             if card["id"] == "DAMAGED-WIRING" and not wire_damage:
                 continue
             if handle_only and card["id"] != "KITCHEN-FALLING-OBJECT":
@@ -360,16 +370,21 @@ class Engine:
             return False
         return self.mode == "keyword" or kw >= self.rule["card_kw_abs"] or sem_raw >= self.rule["card_sem_abs"]
 
-    def _card_rank(self, text, qvec):
+    def _card_rank(self, text, qvec, *, include_facilities=True):
         """모든 검색 대상 카드의 (번호, 관련도, 의미 0~1, 키워드 원점수, 의미 원점수)를 관련도 순으로."""
-        own = self.card_index.scores(text)
-        ctx = self.card_context_index.scores(text)
+        if include_facilities:
+            positions = range(len(self.search_cards))
+            own, ctx = self.card_index.scores(text), self.card_context_index.scores(text)
+        else:
+            positions = self.general_positions
+            own, ctx = self.general_terms.scores(text), self.general_context.scores(text)
         if self.mode == "keyword":
             kw = {i: own.get(i, 0.0) + CONTEXT_W * ctx.get(i, 0.0) for i in set(own) | set(ctx)}
-            return sorted(((i, s, None, s, None) for i, s in kw.items() if s > 0), key=lambda x: (-x[1], x[0]))
-        sem_raw = self.card_sem.scores([qvec])[0]
+            return sorted(((positions[i], s, None, s, None) for i, s in kw.items() if s > 0), key=lambda x: (-x[1], x[0]))
+        all_sem = self.card_sem.scores([qvec])[0]
+        sem_raw = [all_sem[i] for i in positions]
         sem = _relative(sem_raw)
-        n = len(self.search_cards)
+        n = len(positions)
         # 고유 문구와 구역 공통 문구를 따로 0~1로 맞춘 뒤 합친다. 함께 나누면 고유 문구가 하나도 안 겹칠 때
         # 공통 문구 점수가 최고값 1로 커져 카드 고유 위험보다 앞서게 된다.
         own_top = max(own.values(), default=0.0) or 1.0
@@ -377,7 +392,7 @@ class Engine:
         kwn = [(own.get(i, 0.0) / own_top + CONTEXT_W * ctx.get(i, 0.0) / ctx_top) / (1 + CONTEXT_W) for i in range(n)]
         raw = [own.get(i, 0.0) + CONTEXT_W * ctx.get(i, 0.0) for i in range(n)]
         w = self.rule["card_w"]
-        rows = [(i, w * s + (1 - w) * kwn[i], s, raw[i], sem_raw[i]) for i, s in enumerate(sem)]
+        rows = [(positions[i], w * s + (1 - w) * kwn[i], s, raw[i], sem_raw[i]) for i, s in enumerate(sem)]
         return sorted(rows, key=lambda x: (-x[1], x[0]))
 
     # ---------- 카드–법령 연결 ----------
