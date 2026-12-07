@@ -1766,8 +1766,8 @@
      "score": 0.19
     }
    ],
-   "confirmed": null,
-   "note": ""
+   "confirmed": "ELECT",
+   "note": "물청소 중 콘센트·세척기계의 전기 누전으로 감전. WASH 온수·증기·세정제 위험과 구분."
   },
   "OPS-09-C1": {
    "title": "물기 있는 바닥에서 미끄러져 골절 / 통로에 방치된 물품에 걸려 넘어짐",
@@ -2412,6 +2412,29 @@
    ],
    "confirmed": null,
    "note": ""
+  },
+  "DAMAGED-WIRING": {
+   "title": "손상된 절연피복의 배선·전선에 접촉해 감전",
+   "risk_type": "감전",
+   "candidates": [
+    {
+     "scenario_id": "ELECT",
+     "title": "절연 손상·누전 상태에서 충전부 접촉",
+     "score": 0.244
+    },
+    {
+     "scenario_id": "KNIFE",
+     "title": "날에 손이 접촉해 베임",
+     "score": 0.177
+    },
+    {
+     "scenario_id": "GRIDDLE",
+     "title": "고온 철판·기름에 접촉해 화상",
+     "score": 0.125
+    }
+   ],
+   "confirmed": "ELECT",
+   "note": "피복 손상 배선·전선과 접촉하는 감전 위험. ELECT 절연 손상·누전 시나리오와 대조."
   }
  }
 }

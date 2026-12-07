@@ -52,7 +52,8 @@ class EngineTest(unittest.TestCase):
 
     def test_cards_keep_direct_and_supplemental_measures_apart(self):
         e = engine()
-        self.assertEqual(len(e.cards), 116)
+        self.assertEqual(e.card_meta["cards"], 116)
+        self.assertEqual(len(e.cards), 116 + e.card_meta["supplement"]["cards"])
         self.assertTrue(all(m["from_known"] for c in e.cards for m in c["measures_extra"]))
         self.assertNotIn("reference", {c["kind"] for c in e.search_cards})
         self.assertEqual(e.card_by_id["FOOD-05-H1"]["raw"]["id"], "FOOD-05-H1")

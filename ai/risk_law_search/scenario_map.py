@@ -17,6 +17,7 @@ from pathlib import Path
 
 from backend.domain.risk_policy import ACTIVE_POLICY
 
+from .search_profiles import search_profiles
 from .cards import card_search_text
 from .textindex import TextIndex
 
@@ -72,17 +73,24 @@ class ScenarioLinker:
     def __init__(self, catalog_path=CATALOG, map_path=MAP):
         self.catalog = load_catalog(catalog_path)
         self.by_id = {s["id"]: s for s in self.catalog["scenarios"]}
+        profiles = search_profiles() if Path(catalog_path).resolve() == CATALOG.resolve() else {}
+        self.card_links = profiles.get("card_links", {})
+        self.by_id.update(profiles.get("scenarios", {}))
         self.map = json.loads(Path(map_path).read_text(encoding="utf-8"))["cards"] if Path(map_path).exists() else {}
 
     def for_card(self, card_id):
         entry = self.map.get(card_id)
-        if not entry:
+        profile = self.card_links.get(card_id)
+        if not entry and not profile:
             return dict(status="unmapped", message="시나리오 연결표에 없는 카드입니다 · 담당자 확인 필요")
+        entry = entry or {}
         confirmed, cands = entry.get("confirmed"), entry.get("candidates") or []
         if confirmed == "none":
             return dict(status="no_scenario", message="담당자 확인: 맞는 시나리오 없음", candidates=cands)
         if confirmed:
             sid, status, msg = confirmed, "confirmed", "담당자 확인"
+        elif profile:
+            sid, status, msg = profile["scenario_id"], "auto", "카드별 작업 조건 연결 · 현장 확인 필요"
         elif cands:
             sid = cands[0]["scenario_id"]
             weak = cands[0]["score"] < WEAK
@@ -100,7 +108,7 @@ class ScenarioLinker:
                     candidates=cands)
 
     def info(self):
-        n = len(self.map)
+        n = len(self.map.keys() | self.card_links.keys())
         confirmed = sum(1 for v in self.map.values() if v.get("confirmed"))
         return dict(catalog_policy=self.catalog["policy_version"], scenarios=len(self.by_id), mapped_cards=n,
                     confirmed_cards=confirmed)

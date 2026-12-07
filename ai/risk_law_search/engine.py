@@ -31,6 +31,9 @@ from ai.law_direct_duties import applicable_candidates, object_fall_context, fry
 from .cards import card_context_text, card_law_text, card_search_text, load_cards
 from .laws import load_laws
 from .textindex import TextIndex, make_tokenizer
+from ai.law_direct_duties import equipment_observations
+from ai.facility_hazards import FACILITY_HAZARDS, observed_work_cards
+from ai.electrical_context import damaged_wiring, water_at_outlet
 
 HERE = Path(__file__).resolve().parent
 LINK_K = 3
@@ -116,11 +119,40 @@ def moving_cart(text):
     return bool(CART.search(text) and CART_MOVING.search(text) and not CART_UNUSED.search(text))
 
 
+# Underfoot moisture and pedestrian movement must be present together.
+WET_WALKING_SURFACE = re.compile(
+    r"(?:젖은|축축한|물기\s*있는)\s*(?:매트|바닥|통로|경사로)|"
+    r"(?:응축수|결로수|물웅덩이)(?:\s*자국)?\s*(?:위|주변)|"
+    r"(?:비\s*오는|비가\s*내리는|빗물에\s*젖은)[^.!?]{0,20}(?:경사로|보행로|인도)"
+)
+PEDESTRIAN_MOVEMENT = re.compile(r"밟|걷|걸어|걸었|뛰|뛴|지나다|지나가|지나갔|보행")
+DRY_WALKING_SURFACE = re.compile(
+    r"말랐|마른|말린|건조한|물기.{0,4}없|미끄럽지\s*않|"
+    r"밟지\s*않|걷지\s*않|지나가지\s*않|피해\s*(?:걷|걸|지나)"
+)
+
+
 def card_context_terms(text):
     """Use work context to translate everyday descriptions into card vocabulary."""
-    terms = []
+    terms = [hazard.search_terms for hazard in FACILITY_HAZARDS.values() if hazard.matches(text)]
+    terms.extend(equipment_observations(text).values())
+    if damaged_wiring(text):
+        terms.append("손상된 절연피복 배선 전선 접촉 감전")
+    if water_at_outlet(text):
+        terms.append("세척기계 물청소 콘센트 전기 누전 감전")
+    if (WET_WALKING_SURFACE.search(text) and PEDESTRIAN_MOVEMENT.search(text)
+            and not DRY_WALKING_SURFACE.search(text)):
+        terms.append("작업장 바닥 물기 미끄러짐 넘어짐")
     if object_fall_context(text) or LOOSE_COOKWARE_HANDLE.fullmatch(text.strip()):
         terms.append("보관 취급 상자 조리용기 물체 낙하 맞음")
+    # Match the hazardous part or task, instead of just the equipment name.
+    if re.search(r"혼합기|반죽기|교반기|믹서", text):
+        if (re.search(r"벨트|풀리|동력\s*전달부|회전축", text)
+                and re.search(r"노출(?:돼|되|된|되어)|덮개.{0,6}(?:없|미설치)|가드.{0,6}(?:없|미설치)", text)
+                and not re.search(r"노출되지|노출(?:돼|되어)\s*있지\s*않|덮개.{0,6}(?:있음|설치됨)", text)):
+            terms.append("동력전달부 속도조절부 가공부 안전가드 미설치")
+        if re.search(r"청소|정비|세척", text) and re.search(r"기동|스위치|재가동", text):
+            terms.append("혼합기 청소 작업 기계 운전 정지 전원 차단")
     if moving_cart(text):
         terms.append("운반대차 운반용 기구 이동대차")
         if re.search(r"높이|높게|과적|편하중|쏠리|무리하게 쌓", text):
@@ -195,6 +227,12 @@ class Engine:
         self.search_cards = [c for c in self.cards if c["kind"] in ("checklist", "case")]
         self.card_index = TextIndex([card_search_text(c) for c in self.search_cards], self.tokenizer)
         self.card_context_index = TextIndex([card_context_text(c) for c in self.search_cards], self.tokenizer)
+        # Facility cards have explicit evidence requirements. Their vocabulary should
+        # affect document frequencies only when the corresponding search is enabled.
+        self.general_positions = [i for i, c in enumerate(self.search_cards) if c["id"] not in FACILITY_HAZARDS]
+        general = [self.search_cards[i] for i in self.general_positions]
+        self.general_terms = TextIndex([card_search_text(c) for c in general], self.tokenizer)
+        self.general_context = TextIndex([card_context_text(c) for c in general], self.tokenizer)
         self.model_info = None
         self.alt_law = None  # B 경로(law_kure.KureLawFinder). 서버가 붙인다.
         # 위험요인 법령(law) 정책: "card"(A, 카드 연결) | "topic_kure"(C, B 후보 + 위험유형 주제 확인).
@@ -230,7 +268,7 @@ class Engine:
                 rows.append([s.get(i, 0.0) for i in range(len(ids))])
         out = {}
         for i, cid in enumerate(ids):
-            order = sorted((j for j in range(len(ids)) if j != i and (cid == VEHICLE_CARD) == (ids[j] == VEHICLE_CARD)), key=lambda j: (-rows[i][j], j))
+            order = sorted((j for j in range(len(ids)) if j != i and ids[j] not in FACILITY_HAZARDS and (cid == VEHICLE_CARD) == (ids[j] == VEHICLE_CARD)), key=lambda j: (-rows[i][j], j))
             out[cid] = [ids[j] for j in order[:SIMILAR_K]]
         return out
 
@@ -277,7 +315,8 @@ class Engine:
         return ok, cut, best
 
     def _scoped_rank(self, original, expanded, qvec):
-        rows = self._card_rank(expanded, qvec)
+        observed_facilities = {cid for cid, hazard in FACILITY_HAZARDS.items() if hazard.matches(original)}
+        rows = self._card_rank(expanded, qvec, include_facilities=bool(observed_facilities))
         vehicle = bool(VEHICLE_EQUIPMENT.search(original))
         kitchen = bool(KITCHEN_ACTIVITY.search(original))
         require_license_evidence = RIDING.search(original) and not re.search(r"면허|무자격", original)
@@ -288,11 +327,16 @@ class Engine:
         cart_transport_only = cart_used and all(
             CART_TRANSPORT_WORD.fullmatch(word) for word in re.findall(r"[\w]+", original)
         )
+        wire_damage = damaged_wiring(original)
         falling_object = object_fall_context(original)
         handle_only = bool(LOOSE_COOKWARE_HANDLE.fullmatch(original.strip()))
         scoped = []
         for row in rows:
             card = self.search_cards[row[0]]
+            if card["id"] in FACILITY_HAZARDS and card["id"] not in observed_facilities:
+                continue
+            if card["id"] == "DAMAGED-WIRING" and not wire_damage:
+                continue
             if handle_only and card["id"] != "KITCHEN-FALLING-OBJECT":
                 continue
             if card["id"] == "KITCHEN-FALLING-OBJECT" and not (falling_object or handle_only):
@@ -316,6 +360,16 @@ class Engine:
             if load_only and LIFT.search(card["section"]) and re.search(r"탑승|끼임|끼일|협착", card["title"]):
                 continue
             scoped.append(row)
+        if self.precomputed is not None:
+            preferred = observed_work_cards(original, observed_facilities)
+            preferred.update(equipment_observations(original))
+            if falling_object:
+                preferred.add("KITCHEN-FALLING-OBJECT")
+            if wire_damage:
+                preferred.add("DAMAGED-WIRING")
+            if preferred:
+                scoped.sort(key=lambda row: not (
+                    self.search_cards[row[0]]["id"] in preferred and self._card_ok(row)))
         return scoped
 
     def _card_hits(self, original, text, qvec, k):
@@ -328,16 +382,21 @@ class Engine:
             return False
         return self.mode == "keyword" or kw >= self.rule["card_kw_abs"] or sem_raw >= self.rule["card_sem_abs"]
 
-    def _card_rank(self, text, qvec):
+    def _card_rank(self, text, qvec, *, include_facilities=True):
         """모든 검색 대상 카드의 (번호, 관련도, 의미 0~1, 키워드 원점수, 의미 원점수)를 관련도 순으로."""
-        own = self.card_index.scores(text)
-        ctx = self.card_context_index.scores(text)
+        if include_facilities:
+            positions = range(len(self.search_cards))
+            own, ctx = self.card_index.scores(text), self.card_context_index.scores(text)
+        else:
+            positions = self.general_positions
+            own, ctx = self.general_terms.scores(text), self.general_context.scores(text)
         if self.mode == "keyword":
             kw = {i: own.get(i, 0.0) + CONTEXT_W * ctx.get(i, 0.0) for i in set(own) | set(ctx)}
-            return sorted(((i, s, None, s, None) for i, s in kw.items() if s > 0), key=lambda x: (-x[1], x[0]))
-        sem_raw = self.card_sem.scores([qvec])[0]
+            return sorted(((positions[i], s, None, s, None) for i, s in kw.items() if s > 0), key=lambda x: (-x[1], x[0]))
+        all_sem = self.card_sem.scores([qvec])[0]
+        sem_raw = [all_sem[i] for i in positions]
         sem = _relative(sem_raw)
-        n = len(self.search_cards)
+        n = len(positions)
         # 고유 문구와 구역 공통 문구를 따로 0~1로 맞춘 뒤 합친다. 함께 나누면 고유 문구가 하나도 안 겹칠 때
         # 공통 문구 점수가 최고값 1로 커져 카드 고유 위험보다 앞서게 된다.
         own_top = max(own.values(), default=0.0) or 1.0
@@ -345,7 +404,7 @@ class Engine:
         kwn = [(own.get(i, 0.0) / own_top + CONTEXT_W * ctx.get(i, 0.0) / ctx_top) / (1 + CONTEXT_W) for i in range(n)]
         raw = [own.get(i, 0.0) + CONTEXT_W * ctx.get(i, 0.0) for i in range(n)]
         w = self.rule["card_w"]
-        rows = [(i, w * s + (1 - w) * kwn[i], s, raw[i], sem_raw[i]) for i, s in enumerate(sem)]
+        rows = [(positions[i], w * s + (1 - w) * kwn[i], s, raw[i], sem_raw[i]) for i, s in enumerate(sem)]
         return sorted(rows, key=lambda x: (-x[1], x[0]))
 
     # ---------- 카드–법령 연결 ----------
@@ -600,14 +659,27 @@ class Engine:
     def split_units(self, text="", voice_text="", machines=()):
         """글·음성 전사문은 문장 단위, 등록 기기는 기기마다 한 단위로 나눈다. 같은 문장은 한 번만.
         낱말만 나열한 문장은 낱말마다(keyword=True), 나열형 연결 어미로 이어진 문장은 절마다(clause=True) 나눈다."""
+        from ai.law_direct_duties import lacks_field_observation
+
         units, seen = [], set()
         for source, label, content in (("TEXT", "작업 설명", text), ("VOICE", "음성 전사문", voice_text)):
             parts = [p.strip(" \t·-•") for p in SENTENCE.split(content or "")]
+            if self.precomputed is not None:
+                # An introductory reminder must not supply evidence to the field observation that follows.
+                scoped = []
+                for part in parts:
+                    clauses = re.split(r"(?:(?<=지만)|(?<=했고)|(?<=는데)|(?<=보니)|(?<=더니))[,，]?\s+", part, maxsplit=1)
+                    scoped.extend(clauses if len(clauses) == 2 and lacks_field_observation(clauses[0]) else [part])
+                parts = scoped
             n = 0
             for p in [p for p in parts if len(p) >= 2]:
-                words = None if VEHICLE_EQUIPMENT.search(p) or card_context_terms(p) else self.keyword_list(p)
-                pieces = [(w, "keyword") for w in words] if words else \
-                    [(c, "clause") for c in (self.clauses(p) or [])] or [(p, None)]
+                if self.precomputed is not None and lacks_field_observation(p):
+                    # Keep attribution and uncertainty attached even with morphological clause splitting.
+                    pieces = [(p, None)]
+                else:
+                    words = None if VEHICLE_EQUIPMENT.search(p) or card_context_terms(p) else self.keyword_list(p)
+                    pieces = [(w, "keyword") for w in words] if words else \
+                        [(c, "clause") for c in (self.clauses(p) or [])] or [(p, None)]
                 for piece, kind in pieces:
                     key = re.sub(r"\s+", " ", piece)
                     if key in seen:

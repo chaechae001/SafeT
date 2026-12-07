@@ -1,0 +1,320 @@
+{
+  "policy_version": "FOOD-3LEVEL-1.2",
+  "card_links": {
+    "BLOCKED-EMERGENCY-EXIT": {
+      "scenario_id": "FIRE",
+      "task": "피난 시설"
+    },
+    "BYPASSED-MACHINE-GUARD": {
+      "scenario_id": "CUT",
+      "task": "가공기계"
+    },
+    "DARK-ELEVATED-WORK": {
+      "scenario_id": "ELEVATED_LIGHT",
+      "task": "고소 작업"
+    },
+    "EXPOSED-LIVE-PANEL": {
+      "scenario_id": "ELECT",
+      "task": "전기 설비"
+    },
+    "GLOVE-ROTATING-PART": {
+      "scenario_id": "MIX",
+      "task": "회전 기계"
+    },
+    "HOT-WORK-COMBUSTIBLES": {
+      "scenario_id": "FIRE",
+      "task": "화재위험작업"
+    },
+    "INEFFECTIVE-EXHAUST-HOOD": {
+      "scenario_id": "VENT",
+      "task": "국소배기"
+    },
+    "KITCHEN-FALLING-OBJECT": {
+      "scenario_id": "STORAGE",
+      "task": "식재료·조리용기 취급"
+    },
+    "LOCAL-EXHAUST-RECIRCULATION": {
+      "scenario_id": "VENT",
+      "task": "국소배기"
+    },
+    "LOW-PASSAGE-OBSTRUCTION": {
+      "scenario_id": "PASSAGE",
+      "task": "보행 통로"
+    },
+    "MISPLACED-WORKPLACE-WASTE": {
+      "scenario_id": "WASTE_HANDLING",
+      "task": "작업장 청결"
+    },
+    "MISSING-BUILDING-FIRE-EQUIPMENT": {
+      "scenario_id": "FIRE",
+      "task": "소화설비"
+    },
+    "MISSING-ROUTE-MARKING": {
+      "scenario_id": "PASSAGE",
+      "task": "보행 통로"
+    },
+    "PRESSURIZED-MAINTENANCE": {
+      "scenario_id": "RESIDUAL_PRESSURE",
+      "task": "설비 정비"
+    },
+    "STORED-ITEMS-ON-STAIRS": {
+      "scenario_id": "PASSAGE",
+      "task": "계단"
+    },
+    "UNAVAILABLE-WALKWAY": {
+      "scenario_id": "PASSAGE",
+      "task": "통행로"
+    },
+    "UNFENCED-HOT-VESSEL": {
+      "scenario_id": "VESSEL_FALL",
+      "task": "가열 설비"
+    },
+    "UNGUARDED-FAN": {
+      "scenario_id": "CUT",
+      "task": "송풍·배기 설비"
+    },
+    "UNPROTECTED-AISLE-CABLE": {
+      "scenario_id": "ELECT",
+      "task": "통로 배선"
+    },
+    "UNPROTECTED-OPENING": {
+      "scenario_id": "OPEN_EDGE",
+      "task": "작업장 바닥"
+    },
+    "UNSECURED-MACHINE-RESTART": {
+      "scenario_id": "CUT",
+      "task": "기계 정비"
+    },
+    "UNSTABLE-STORED-LOAD": {
+      "scenario_id": "STORAGE",
+      "task": "자재 적재"
+    }
+  },
+  "scenarios": {
+    "PASSAGE": {
+      "id": "PASSAGE",
+      "policy_version": "FOOD-3LEVEL-1.2",
+      "task": "보행 통로·계단 관리",
+      "title": "통로 장애물과 불분명한 동선으로 충돌·넘어짐",
+      "event": "충돌·넘어짐",
+      "scenario": "통로 장애물과 불분명한 동선으로 충돌·넘어짐",
+      "severity": 2,
+      "severity_reason": "보행 중 충돌·넘어짐으로 휴업 부상이 가능한 경로 · 서비스 평가 초안, 현장 확인 필요",
+      "review_status": "service_policy_draft",
+      "source_refs": [
+        {
+          "law": "산업안전보건기준에 관한 규칙 제27조제2항"
+        },
+        {
+          "law": "산업안전보건기준에 관한 규칙 제22조제1항"
+        },
+        {
+          "law": "산업안전보건기준에 관한 규칙 제22조제2항"
+        },
+        {
+          "law": "산업안전보건기준에 관한 규칙 제22조제3항"
+        }
+      ],
+      "controls": [
+        {
+          "id": "PASSAGE-C1",
+          "critical": true,
+          "current_text": "안전한 통로와 계단 통행 폭 확보",
+          "plan_text": "안전한 통로와 계단 통행 폭 확보 — 미흡 부분 개선"
+        },
+        {
+          "id": "PASSAGE-C2",
+          "critical": true,
+          "current_text": "통행을 방해하는 적치물이나 돌출물 제거·방호",
+          "plan_text": "통행을 방해하는 적치물이나 돌출물 제거·방호 — 미흡 부분 개선"
+        },
+        {
+          "id": "PASSAGE-C3",
+          "critical": false,
+          "current_text": "주요 지점에 통로 표시·유지",
+          "plan_text": "주요 지점에 통로 표시·유지 — 미흡 부분 개선"
+        }
+      ]
+    },
+    "OPEN_EDGE": {
+      "id": "OPEN_EDGE",
+      "policy_version": "FOOD-3LEVEL-1.2",
+      "task": "개구부 주변 통행·작업",
+      "title": "개구부 또는 통로 끝에서 아래층으로 추락",
+      "event": "추락",
+      "scenario": "개구부 또는 통로 끝에서 아래층으로 추락",
+      "severity": 3,
+      "severity_reason": "아래층으로 추락할 경우 중상 가능 · 서비스 평가 초안, 현장 확인 필요",
+      "review_status": "service_policy_draft",
+      "source_refs": [
+        {
+          "law": "산업안전보건기준에 관한 규칙 제43조제1항"
+        }
+      ],
+      "controls": [
+        {
+          "id": "OPEN_EDGE-C1",
+          "critical": true,
+          "current_text": "개구부 덮개 고정 또는 개방 측면 방호",
+          "plan_text": "개구부 덮개 고정 또는 개방 측면 방호 — 미흡 부분 개선"
+        },
+        {
+          "id": "OPEN_EDGE-C2",
+          "critical": true,
+          "current_text": "방호 해체 구간 출입 통제와 대체 추락 방지",
+          "plan_text": "방호 해체 구간 출입 통제와 대체 추락 방지 — 미흡 부분 개선"
+        },
+        {
+          "id": "OPEN_EDGE-C3",
+          "critical": false,
+          "current_text": "개구부 위치와 위험 표시",
+          "plan_text": "개구부 위치와 위험 표시 — 미흡 부분 개선"
+        }
+      ]
+    },
+    "RESIDUAL_PRESSURE": {
+      "id": "RESIDUAL_PRESSURE",
+      "policy_version": "FOOD-3LEVEL-1.2",
+      "task": "가압 설비 정비",
+      "title": "설비 개방 중 잔압으로 유체가 분출",
+      "event": "분출",
+      "scenario": "설비 개방 중 잔압으로 유체가 분출",
+      "severity": 3,
+      "severity_reason": "압력이나 고온 유체에 노출될 경우 중상 가능 · 서비스 평가 초안, 현장 확인 필요",
+      "review_status": "service_policy_draft",
+      "source_refs": [
+        {
+          "law": "산업안전보건기준에 관한 규칙 제92조제4항"
+        }
+      ],
+      "controls": [
+        {
+          "id": "RESIDUAL_PRESSURE-C1",
+          "critical": true,
+          "current_text": "공급원 차단 및 재가압 방지",
+          "plan_text": "공급원 차단 및 재가압 방지 — 미흡 부분 개선"
+        },
+        {
+          "id": "RESIDUAL_PRESSURE-C2",
+          "critical": true,
+          "current_text": "잔류 압력 제거·무압 상태 확인 후 개방",
+          "plan_text": "잔류 압력 제거·무압 상태 확인 후 개방 — 미흡 부분 개선"
+        },
+        {
+          "id": "RESIDUAL_PRESSURE-C3",
+          "critical": false,
+          "current_text": "분출 위험 구역 표시·접근 제한",
+          "plan_text": "분출 위험 구역 표시·접근 제한 — 미흡 부분 개선"
+        }
+      ]
+    },
+    "WASTE_HANDLING": {
+      "id": "WASTE_HANDLING",
+      "policy_version": "FOOD-3LEVEL-1.2",
+      "task": "작업장 폐기물 처리",
+      "title": "폐기물을 지정 장소 밖에 방치하여 작업면 오염·통행 방해",
+      "event": "접촉·넘어짐",
+      "scenario": "폐기물을 지정 장소 밖에 방치하여 작업면 오염·통행 방해",
+      "severity": 2,
+      "severity_reason": "작업면 오염이나 장애물 접촉으로 휴업 부상이 가능한 경로 · 서비스 평가 초안, 현장 확인 필요",
+      "review_status": "service_policy_draft",
+      "source_refs": [
+        {
+          "law": "산업안전보건기준에 관한 규칙 제4조"
+        }
+      ],
+      "controls": [
+        {
+          "id": "WASTE_HANDLING-C1",
+          "critical": true,
+          "current_text": "폐기물을 지정된 장소에서 수거",
+          "plan_text": "폐기물을 지정된 장소에서 수거 — 미흡 부분 개선"
+        },
+        {
+          "id": "WASTE_HANDLING-C2",
+          "critical": true,
+          "current_text": "작업면에 남은 폐기물 제거 및 청결 유지",
+          "plan_text": "작업면에 남은 폐기물 제거 및 청결 유지 — 미흡 부분 개선"
+        },
+        {
+          "id": "WASTE_HANDLING-C3",
+          "critical": false,
+          "current_text": "지정 수거 장소 표시",
+          "plan_text": "지정 수거 장소 표시 — 미흡 부분 개선"
+        }
+      ]
+    },
+    "VESSEL_FALL": {
+      "id": "VESSEL_FALL",
+      "policy_version": "FOOD-3LEVEL-1.2",
+      "task": "개방 용기·피트 주변 통행",
+      "title": "용기·호퍼·피트에 굴러 떨어져 화상 또는 질식",
+      "event": "추락·화상·질식",
+      "scenario": "용기·호퍼·피트에 굴러 떨어져 화상 또는 질식",
+      "severity": 3,
+      "severity_reason": "용기 내부 추락으로 중상·질식 가능 · 서비스 평가 초안, 현장 확인 필요",
+      "review_status": "service_policy_draft",
+      "source_refs": [
+        {
+          "law": "산업안전보건기준에 관한 규칙 제48조"
+        }
+      ],
+      "controls": [
+        {
+          "id": "VESSEL_FALL-C1",
+          "critical": true,
+          "current_text": "추락 위험 위치에 적합한 울타리 설치·유지",
+          "plan_text": "추락 위험 위치에 적합한 울타리 설치·유지 — 미흡 부분 개선"
+        },
+        {
+          "id": "VESSEL_FALL-C2",
+          "critical": true,
+          "current_text": "방호가 불완전한 구역의 접근 차단",
+          "plan_text": "방호가 불완전한 구역의 접근 차단 — 미흡 부분 개선"
+        },
+        {
+          "id": "VESSEL_FALL-C3",
+          "critical": false,
+          "current_text": "위험 구역 표시와 방호 상태 점검",
+          "plan_text": "위험 구역 표시와 방호 상태 점검 — 미흡 부분 개선"
+        }
+      ]
+    },
+    "ELEVATED_LIGHT": {
+      "id": "ELEVATED_LIGHT",
+      "policy_version": "FOOD-3LEVEL-1.2",
+      "task": "높은 위치에서 작업",
+      "title": "작업면이 어두워 발 디딜 곳을 놓치고 추락",
+      "event": "추락",
+      "scenario": "작업면이 어두워 발 디딜 곳을 놓치고 추락",
+      "severity": 3,
+      "severity_reason": "높은 작업 위치에서 추락하면 중상 가능 · 서비스 평가 초안, 현장 확인 필요",
+      "review_status": "service_policy_draft",
+      "source_refs": [
+        {
+          "law": "산업안전보건기준에 관한 규칙 제49조"
+        }
+      ],
+      "controls": [
+        {
+          "id": "ELEVATED_LIGHT-C1",
+          "critical": true,
+          "current_text": "작업면을 식별할 수 있는 조명 확보",
+          "plan_text": "작업면을 식별할 수 있는 조명 확보 — 미흡 부분 개선"
+        },
+        {
+          "id": "ELEVATED_LIGHT-C2",
+          "critical": true,
+          "current_text": "시야 미확보 상태에서 고소 작업 중지",
+          "plan_text": "시야 미확보 상태에서 고소 작업 중지 — 미흡 부분 개선"
+        },
+        {
+          "id": "ELEVATED_LIGHT-C3",
+          "critical": false,
+          "current_text": "작업등 유지·점검",
+          "plan_text": "작업등 유지·점검 — 미흡 부분 개선"
+        }
+      ]
+    }
+  }
+}

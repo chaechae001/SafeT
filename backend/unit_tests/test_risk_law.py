@@ -478,3 +478,35 @@ def test_equipment_fryer_law_uses_report_without_changing_machine_identity(monke
             item = {"catalog": {"risk_law": row["risk_law"]}}
             law_editor.add_draft_recommendations(item, "2026-12-07")
             assert [l["locator"] for l in law_editor.choices(item)] == locators
+
+
+def test_search_card_profiles_carry_first_law_and_require_field_review():
+    from ai.risk_law_search.scenario_map import ScenarioLinker
+    from ai.risk_law_search.search_profiles import search_profiles
+
+    linker = ScenarioLinker()
+    for card_id, profile in search_profiles()['card_links'].items():
+        link = linker.for_card(card_id)
+        assert link['scenario_id'] == profile['scenario_id']
+        candidate = risk(card_id)
+        candidate['scenario'] = link
+        items, unmatched = risk_law.rows(dict(units=[dict(text='작업', risks=[candidate])]), CAT)
+        assert not unmatched
+        item, = items
+        assert item['job'] == profile['task']
+        assert item['catalog']['controls'] and item['curr'] and item['plans']
+        assert item['risk_law']['requires_current_review']
+        assert item['risk_law']['law']['candidate']['id'] == candidate['law']['id']
+
+
+def test_search_only_scenario_requires_matching_card_and_policy_and_respects_manual_hold():
+    from ai.risk_law_search.scenario_map import ScenarioLinker
+
+    card = 'UNPROTECTED-OPENING'
+    linker = ScenarioLinker()
+    for card_id, catalog in [(card, CAT11), ('unknown', CAT)]:
+        result = dict(units=[dict(text='작업', risks=[risk(card_id, sid='OPEN_EDGE')])])
+        items, unmatched = risk_law.rows(result, catalog)
+        assert not items and len(unmatched) == 1
+    linker.map[card] = dict(confirmed='none')
+    assert linker.for_card(card)['status'] == 'no_scenario'
