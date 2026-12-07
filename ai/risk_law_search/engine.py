@@ -27,10 +27,11 @@ import statistics
 import time
 from pathlib import Path
 
-from ai.law_direct_duties import applicable_candidates, damaged_wiring, object_fall_context, reported_fryer_fire, water_at_outlet
+from ai.law_direct_duties import applicable_candidates, object_fall_context, reported_fryer_fire
 from .cards import card_context_text, card_law_text, card_search_text, load_cards
 from .laws import load_laws
 from .textindex import TextIndex, make_tokenizer
+from ai.electrical_context import damaged_wiring, water_at_outlet
 
 HERE = Path(__file__).resolve().parent
 LINK_K = 3
