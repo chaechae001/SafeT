@@ -27,7 +27,7 @@ import statistics
 import time
 from pathlib import Path
 
-from ai.law_direct_duties import applicable_candidates, object_fall_context, reported_fryer_fire
+from ai.law_direct_duties import applicable_candidates, object_fall_context, fryer_fire_evidence, non_incident_fryer_fire
 from .cards import card_context_text, card_law_text, card_search_text, load_cards
 from .laws import load_laws
 from .textindex import TextIndex, make_tokenizer
@@ -675,7 +675,7 @@ class Engine:
         units = self.split_units(text, voice_text, machines)
         if len(units) > MAX_UNITS:
             raise ValueError(f"분석 단위가 {MAX_UNITS}개를 넘습니다. 입력을 나눠 주세요.")
-        fryer_report = reported_fryer_fire(units) if self.precomputed is not None else ""
+        fryer_report = fryer_fire_evidence(units) if self.precomputed is not None else ""
         queries = [self.expand(u["text"]) for u in units]
         qvecs = self.embedder.embed_queries([q for q, _ in queries]) if self.mode == "hybrid" else [None] * len(units)
         out, seen_cards = [], set()
@@ -721,11 +721,13 @@ class Engine:
                                                     if topic["candidates"] else topic["note"]))
                 if self.precomputed is not None:
                     candidates = []
-                    law_input = u["text"]
+                    sentence = u.get("from_text") or u["text"]
+                    law_input = sentence if non_incident_fryer_fire(sentence) else u["text"]
                     mapped = self.precomputed[c["id"]]["candidates"]
                     if (fryer_report and u["source"] == "MACHINE" and "튀김기" in u["text"]
                             and not low and any(entry.get("rule") == "fryer_oil_fire" for entry in mapped)):
                         law_input = fryer_report
+                    if law_input != u["text"]:
                         risks[-1]["law_input_text"] = law_input
                     entries = applicable_candidates(mapped, law_input)
                     for entry in ([] if low else entries[:3]):
