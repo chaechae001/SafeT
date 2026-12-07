@@ -28,6 +28,10 @@ class Photo(StrictModel):
             raise ValueError('PNG/JPEG/WebP 사진만 허용하며 사진당 2MB 이하입니다.')
         return value
 
+class DetectEquipment(StrictModel):
+    # 03 기기 화면: 첨부 사진에서 기기 후보만 찾는다. 평가표·사진은 저장하지 않는다.
+    photos: list[Photo] = Field(min_length=1, max_length=6)
+
 class CreateAssessment(StrictModel):
     catalog_ids: list[Annotated[str, Field(min_length=1, max_length=60)]] = Field(default_factory=list, max_length=100)
     request_key: UUID
