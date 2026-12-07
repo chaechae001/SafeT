@@ -14,6 +14,7 @@ import os
 import urllib.error
 import urllib.request
 
+from ai.risk_law_search.search_profiles import search_profiles
 from services.auth import AuthError
 from domain.risk_policy import evaluate
 
@@ -121,6 +122,8 @@ def registered_matcher(registered):
 def rows(result, catalog, registered=None, *, separate_sources=False):
     """모듈 응답 → (행 목록, 행을 만들지 못한 위험). 같은 시나리오는 한 행으로 합친다(공통 계약 MVP)."""
     byid = {s['id']: s for s in catalog}
+    profiles = search_profiles()
+    use_profiles = bool(catalog) and all(s.get('policy_version') == profiles['policy_version'] for s in catalog)
     items, unmatched, seen = [], [], {}
     matches = registered_matcher(registered)
     def priority(unit):
@@ -139,7 +142,12 @@ def rows(result, catalog, registered=None, *, separate_sources=False):
                         from_machine=from_machine, low_confidence=bool(risk.get('low_confidence')))
             if risk.get('law_input_text'):
                 card['law_input_text'] = risk['law_input_text']
-            if link.get('status') not in USABLE or sid not in byid or risk.get('low_confidence'):
+            profile = profiles['card_links'].get(risk['card_id']) if use_profiles else None
+            profile_matches = profile is not None and profile['scenario_id'] == sid
+            s = byid.get(sid)
+            if s is None and profile_matches:
+                s = profiles['scenarios'].get(sid)
+            if link.get('status') not in USABLE or s is None or risk.get('low_confidence'):
                 unmatched.append(dict(card, reason=link.get('message') or '시나리오 연결 없음',
                                       scenario_status=link.get('status')))
                 continue
@@ -147,7 +155,6 @@ def rows(result, catalog, registered=None, *, separate_sources=False):
             if key in seen:
                 seen[key]['risk_law']['other_cards'].append(card)
                 continue
-            s = byid[sid]
             reference = dict(policy_version=s['policy_version'],card=card, scenario_link=dict(status=link['status'], message=link.get('message')),
                              law=_law(risk), current=control_options(s, 'current', risk.get('current_options', [])),
                              plans=control_options(s, 'plans', risk.get('improvement_options', [])), other_cards=[],
@@ -155,6 +162,9 @@ def rows(result, catalog, registered=None, *, separate_sources=False):
                                      else 'AI 검색 결과 · 작성자 확인 후 사용'))
             # The shared ELECT scenario supplies grading and controls; wiring damage can occur without washing.
             task = '작업장 전기 배선 점검' if risk['card_id'] == 'DAMAGED-WIRING' else s['task']
+            if profile_matches:
+                task = profile['task']
+                reference['requires_current_review'] = True
             item = dict(job=task[:100], title=risk['title'][:200], type=(risk.get('risk_type') or s['event'])[:50],
                         cause=(risk.get('text') or s['scenario'])[:500], signal='N',
                         reason=('등록 기기(' + card['input_text'][:50] + ') 기준 AI 추천 위험요인 · 실제로 하는 작업인지와 현재 조치를 확인해 주세요.'

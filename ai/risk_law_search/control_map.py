@@ -17,6 +17,7 @@ import json
 import re
 from pathlib import Path
 
+from .search_profiles import search_profiles
 from .textindex import TextIndex
 
 HERE = Path(__file__).resolve().parent
@@ -35,7 +36,10 @@ def key(scenario_id, original):
 
 
 def load_raw_catalog(path=CATALOG):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    catalog = json.loads(Path(path).read_text(encoding="utf-8"))
+    if Path(path).resolve() == CATALOG.resolve():
+        catalog["scenarios"].extend(search_profiles()["scenarios"].values())
+    return catalog
 
 
 class ControlIndex:

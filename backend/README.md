@@ -563,3 +563,10 @@ python -m pytest backend/unit_tests/test_hybrid_authoring.py -q
 ```sh
 python -m pytest backend/unit_tests/test_photo_detect.py -q
 ```
+
+
+### 검색한 위험카드를 평가표에 추가하기
+
+검색 서비스와 웹 서비스에 같은 [카드별 작업·조치 연결표](../contracts/catalog_risk/search-card-scenarios.json)를 배포한다. 입력 기반 평가표에서 사용자가 검색 후보를 추가하면 해당 카드와 검색 법령, 조치 기준을 함께 저장한다. 법령이 보류된 카드는 법령 칸을 비워 두고, 현장의 현재 조치를 검토한 뒤 위험도를 계산한다. 추가 시나리오는 FOOD-3LEVEL-1.2 검색 후보에만 쓰는 서비스 초안이다. 담당자가 연결을 보류한 카드는 계속 보류한다.
+
+저장소 루트에서 `python -m pytest backend/unit_tests/test_risk_law.py -q`로 카드별 법령 보존, 정책 버전 및 수동 보류 조건을 확인한다.
