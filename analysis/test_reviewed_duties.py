@@ -50,6 +50,55 @@ class ReviewedDutyTests(unittest.TestCase):
             for text in no:
                 self.assertEqual(applicable_candidates([candidate], text), [])
 
+    def test_duties_with_conditional_workplace_evidence(self):
+        cases = [
+            ("dumbwaiter_passenger", "음식 운반용 덤웨이터에 직원이 탑승해 옮겨요",
+             ["덤웨이터 문을 열고 몸을 넣어요", "소형화물용 엘리베이터를 수리하려고 탑승했습니다"]),
+            ("dumbwaiter_overload", "음식 운반용 승강기에 적재하중을 넘겨 실어요",
+             ["음식 운반용 승강기는 적재하중을 넘지 않게 실어요"]),
+            ("bulk_hot_splash", "다량의 고열물을 취급할 때 뜨거운 국물이 튀어요",
+             ["국을 퍼다가 뜨거운 국물이 튀었어요"]),
+            ("wet_workplace_floor", "계단 바닥의 물기에 미끄러져 넘어졌어요",
+             ["계단에는 물기가 없고 바닥도 미끄럽지 않아요"]),
+        ]
+        for rule, include, exclude in cases:
+            candidate = {"rule": rule}
+            with self.subTest(rule=rule):
+                self.assertEqual(applicable_candidates([candidate], include), [candidate])
+                for text in exclude:
+                    self.assertEqual(applicable_candidates([candidate], text), [])
+
+    def test_restart_after_shutdown_reorders_existing_candidates(self):
+        entries = [{"id": "law:02@20260302:art92:p1"}, {"id": "law:02@20260302:art92:p2"}]
+        self.assertEqual(applicable_candidates(entries, "점검 중 전원을 끈 기계를 동료가 다시 켜려고 해요"),
+                         entries[::-1])
+        for text in ("돌아가는 기계를 청소해요", "전원을 끈 뒤 다른 직원이 청소해요",
+                     "청소가 끝난 후 전원을 끈 기계를 동료가 다시 켰어요"):
+            self.assertEqual(applicable_candidates(entries, text), entries)
+
+    def test_platform_and_mixer_require_work_exposure(self):
+        examples = [
+            ("unstable_work_platform", "흔들리는 발판 위에서 자재를 내려요",
+             ["흔들리는 발판을 창고에 보관", "흔들리지 않는 발판 위에서 재료를 내려요",
+              "흔들리는 발판 끝에 올라 아래 개구부를 봐요"]),
+            ("mixer_opening_contact", "반죽기 날이 멈추기 전에 통 벽의 가루를 긁어요",
+             ["반죽기가 완전히 멈춘 뒤 통 안쪽을 긁어요", "반죽기가 회전 중인데 통 바깥을 닦아요",
+              "혼합기가 회전 중일 때 통 안에 손을 넣지 않아요"]),
+        ]
+        for rule, yes, no in examples:
+            entry = {"rule": rule}
+            self.assertEqual(applicable_candidates([entry], yes), [entry])
+            for text in no:
+                with self.subTest(rule=rule, text=text):
+                    self.assertEqual(applicable_candidates([entry], text), [])
+
+    def test_socket_exposure_and_wet_location_duty(self):
+        grounding = {"id": "law:02@20260302:art302:p1"}
+        breaker = {"id": "law:02@20260302:art304:p1", "rule": "washing_outlet_breaker"}
+        exposure = "세척수 물줄기가 바닥의 멀티탭 쪽으로 향해요"
+        self.assertEqual(applicable_candidates([grounding, breaker], exposure), [])
+        self.assertEqual(applicable_candidates([grounding, breaker], "습윤장소에서 저압 기기를 사용 중인데 " + exposure), [breaker])
+
     def test_nearby_unrelated_activities(self):
         for title, text in [
             ("이륜차 배달", "빗길 도로에서 미끄러짐"),

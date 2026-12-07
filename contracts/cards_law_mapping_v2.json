@@ -2,7 +2,7 @@
   "source_only": true,
   "version": 2,
   "as_of": "2026-11-26",
-  "supplement_hash": "47893d9a9d8355285c0894dfb26df5f745564cd3a37e46e6aaff1774fe5439c2",
+  "supplement_hash": "5dd81b7895a53fe920ff23c42c387f2695f4c5d6c7f42f7f730886a4a671c7cb",
   "source_hashes": [
     "9ed9e67ecf7f56278e1f893e89e5e21fc6c005aa892520e0fb4dbd613ec75b55",
     "5b535e151c23a88a8e9ea85fea33016b34ae716ccfbb13403475da54e99ce3f5",
@@ -104,7 +104,8 @@
           "id": "law:02@20260302:art30:p0",
           "article_title": "계단의 난간",
           "summary": "제30조(계단의 난간) 사업주는 높이 1미터 이상인 계단의 개방된 측면에 안전난간을 설치하여야 한다.",
-          "score": 0.7202333807945251
+          "score": 0.7202333807945251,
+          "rule": "open_stair_rail"
         }
       ]
     },
@@ -322,7 +323,8 @@
           "id": "law:02@20260302:art20:p0",
           "article_title": "출입의 금지 등",
           "summary": "추락에 의하여 근로자에게 위험을 미칠 우려가 있는 장소",
-          "score": 0.43952229619026184
+          "score": 0.43952229619026184,
+          "rule": "carrier_underneath"
         }
       ]
     },
@@ -347,10 +349,19 @@
       "status": "MATCH",
       "candidates": [
         {
+          "id": "law:02@20260302:art87:p9",
+          "article_title": "원동기ㆍ회전축 등의 위험 방지",
+          "summary": "⑨ 사업주는 근로자가 분쇄기등의 개구부로부터 가동 부분에 접촉함으로써 위해(危害)를 입을 우려가 있는 경우 덮개 또는 울 등을 설치해야 하며, 분쇄기등의 가동 중 덮개 또는 울 등을 열어야 하는 경우에는 다음 각 호의 어느 하나 이상에 해당하는 조치를 해야 한다.<개정 2024. 6. 28.>\n1. 근로자가 덮개 또는 울 등을 열기 전에 분쇄기등의 가동을 정지하도록 할 것\n2. 분쇄기등과 덮개 또는 울 등 간에 연동장치를 설치하여 덮개 또는 울 등이 열리면 분쇄기등이 자동으로 멈추도록 할 것\n3. 분쇄기등에 광전자식 방호장치 등 감응형 방호장치를 설치하여 근로자의 신체가 위험한계에 들어가게 되면 분쇄기등이 자동으로 멈추도록 할 것",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "mixer_opening_contact"
+        },
+        {
           "id": "law:02@20260302:art87:p8",
           "article_title": "원동기ㆍ회전축 등의 위험 방지",
           "summary": "6.",
-          "score": 1.6455965042114258
+          "score": 1.6455965042114258,
+          "rule": "mixer_cover_open"
         }
       ]
     },
@@ -541,8 +552,17 @@
       ]
     },
     "OPS-03-H2": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art42:p1",
+          "article_title": "추락의 방지",
+          "summary": "제42조(추락의 방지) ① 사업주는 근로자가 추락하거나 넘어질 위험이 있는 장소[작업발판의 끝ㆍ개구부(開口部) 등을 제외한다]또는 기계ㆍ설비ㆍ선박블록 등에서 작업을 할 때에 근로자가 위험해질 우려가 있는 경우 비계(飛階)를 조립하는 등의 방법으로 작업발판을 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "unstable_work_platform"
+        }
+      ]
     },
     "OPS-03-H3": {
       "status": "NO_LAW",
@@ -562,6 +582,14 @@
     "OPS-04-H1": {
       "status": "MATCH",
       "candidates": [
+        {
+          "id": "law:02@20260302:art87:p9",
+          "article_title": "원동기ㆍ회전축 등의 위험 방지",
+          "summary": "⑨ 사업주는 근로자가 분쇄기등의 개구부로부터 가동 부분에 접촉함으로써 위해(危害)를 입을 우려가 있는 경우 덮개 또는 울 등을 설치해야 하며, 분쇄기등의 가동 중 덮개 또는 울 등을 열어야 하는 경우에는 다음 각 호의 어느 하나 이상에 해당하는 조치를 해야 한다.<개정 2024. 6. 28.>\n1. 근로자가 덮개 또는 울 등을 열기 전에 분쇄기등의 가동을 정지하도록 할 것\n2. 분쇄기등과 덮개 또는 울 등 간에 연동장치를 설치하여 덮개 또는 울 등이 열리면 분쇄기등이 자동으로 멈추도록 할 것\n3. 분쇄기등에 광전자식 방호장치 등 감응형 방호장치를 설치하여 근로자의 신체가 위험한계에 들어가게 되면 분쇄기등이 자동으로 멈추도록 할 것",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "mixer_opening_contact"
+        },
         {
           "id": "law:02@20260302:art87:p8",
           "article_title": "원동기ㆍ회전축 등의 위험 방지",
@@ -624,8 +652,17 @@
       ]
     },
     "OPS-05-H1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art254:p1",
+          "article_title": "화상 등의 방지",
+          "summary": "제254조(화상 등의 방지) ① 사업주는 용광로, 용선로 또는 유리 용해로, 그 밖에 다량의 고열물을 취급하는 작업을 하는 장소에 대하여 해당 고열물의 비산 및 유출 등으로 인한 화상이나 그 밖의 위험을 방지하기 위하여 적절한 조치를 하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "bulk_hot_splash"
+        }
+      ]
     },
     "OPS-05-H2": {
       "status": "MATCH",
@@ -681,8 +718,17 @@
       ]
     },
     "OPS-06-H1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art254:p1",
+          "article_title": "화상 등의 방지",
+          "summary": "제254조(화상 등의 방지) ① 사업주는 용광로, 용선로 또는 유리 용해로, 그 밖에 다량의 고열물을 취급하는 작업을 하는 장소에 대하여 해당 고열물의 비산 및 유출 등으로 인한 화상이나 그 밖의 위험을 방지하기 위하여 적절한 조치를 하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "bulk_hot_splash"
+        }
+      ]
     },
     "OPS-06-H2": {
       "status": "NO_LAW",
@@ -693,15 +739,8 @@
       "candidates": []
     },
     "OPS-06-H4": {
-      "status": "MATCH",
-      "candidates": [
-        {
-          "id": "law:02@20260302:art130:p2",
-          "article_title": "식품가공용 기계에 의한 위험 방지",
-          "summary": "고정식 가드 또는 울타리를 설치하여 근로자의 신체가 위험한계에 들어가는 것을 방지할 것",
-          "score": 0.3236083686351776
-        }
-      ]
+      "status": "NO_LAW",
+      "candidates": []
     },
     "OPS-07-H1": {
       "status": "MATCH",
@@ -717,8 +756,17 @@
       ]
     },
     "OPS-07-H2": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art42:p1",
+          "article_title": "추락의 방지",
+          "summary": "제42조(추락의 방지) ① 사업주는 근로자가 추락하거나 넘어질 위험이 있는 장소[작업발판의 끝ㆍ개구부(開口部) 등을 제외한다]또는 기계ㆍ설비ㆍ선박블록 등에서 작업을 할 때에 근로자가 위험해질 우려가 있는 경우 비계(飛階)를 조립하는 등의 방법으로 작업발판을 설치하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "unstable_work_platform"
+        }
+      ]
     },
     "OPS-07-H3": {
       "status": "NO_LAW",
@@ -737,7 +785,8 @@
           "id": "law:02@20260302:art304:p1",
           "article_title": "누전차단기에 의한 감전방지",
           "summary": "11.",
-          "score": 0.7311568260192871
+          "score": 0.7311568260192871,
+          "rule": "washing_outlet_breaker"
         }
       ]
     },
@@ -802,8 +851,17 @@
       ]
     },
     "OPS-17-C1": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art254:p1",
+          "article_title": "화상 등의 방지",
+          "summary": "제254조(화상 등의 방지) ① 사업주는 용광로, 용선로 또는 유리 용해로, 그 밖에 다량의 고열물을 취급하는 작업을 하는 장소에 대하여 해당 고열물의 비산 및 유출 등으로 인한 화상이나 그 밖의 위험을 방지하기 위하여 적절한 조치를 하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "bulk_hot_splash"
+        }
+      ]
     },
     "OPS-18-C1": {
       "status": "MATCH",
@@ -888,8 +946,17 @@
       "candidates": []
     },
     "EDU-C3": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art254:p1",
+          "article_title": "화상 등의 방지",
+          "summary": "제254조(화상 등의 방지) ① 사업주는 용광로, 용선로 또는 유리 용해로, 그 밖에 다량의 고열물을 취급하는 작업을 하는 장소에 대하여 해당 고열물의 비산 및 유출 등으로 인한 화상이나 그 밖의 위험을 방지하기 위하여 적절한 조치를 하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "bulk_hot_splash"
+        }
+      ]
     },
     "EDU-C4": {
       "status": "NO_LAW",
@@ -939,8 +1006,17 @@
       ]
     },
     "EDU-H06": {
-      "status": "NO_LAW",
-      "candidates": []
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art254:p1",
+          "article_title": "화상 등의 방지",
+          "summary": "제254조(화상 등의 방지) ① 사업주는 용광로, 용선로 또는 유리 용해로, 그 밖에 다량의 고열물을 취급하는 작업을 하는 장소에 대하여 해당 고열물의 비산 및 유출 등으로 인한 화상이나 그 밖의 위험을 방지하기 위하여 적절한 조치를 하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "bulk_hot_splash"
+        }
+      ]
     },
     "EDU-H07": {
       "status": "MATCH",
@@ -1004,8 +1080,21 @@
           "rule": "falling_work_object"
         }
       ]
+    },
+    "DAMAGED-WIRING": {
+      "status": "MATCH",
+      "candidates": [
+        {
+          "id": "law:02@20260302:art313:p1",
+          "article_title": "배선 등의 절연피복 등",
+          "summary": "제313조(배선 등의 절연피복 등) ① 사업주는 근로자가 작업 중에나 통행하면서 접촉하거나 접촉할 우려가 있는 배선 또는 이동전선에 대하여 절연피복이 손상되거나 노화됨으로 인한 감전의 위험을 방지하기 위하여 필요한 조치를 하여야 한다.",
+          "score": null,
+          "source": "reviewed_duty",
+          "rule": "accessible_damaged_wire"
+        }
+      ]
     }
   },
   "scope_policy": "direct-duty-v1",
-  "reviewed_duty_version": 6
+  "reviewed_duty_version": 8
 }

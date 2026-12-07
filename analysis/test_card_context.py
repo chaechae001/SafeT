@@ -26,6 +26,29 @@ class CardContextTests(unittest.TestCase):
         self.assertEqual(self.cards("배달 직원이 면허 없이 스쿠터를 몰아요")[0], "FOOD-01-H1")
         self.assertIn("FOOD-01-H1", self.cards("빗길에 무면허로 스쿠터 배달"))
 
+    def test_wet_pedestrian_surface_requires_both_cues(self):
+        for description in ("직원들이 젖은 통로를 걸어요", "빗물에 젖은 경사로를 뛰어서 지나갔어요"):
+            self.assertIn("작업장 바닥 물기 미끄러짐 넘어짐", card_context_terms(description))
+        for description in ("젖은 매트를 세척해요", "마른 매트를 밟아요",
+                            "젖은 매트를 밟지 않고 지나가요", "비 오는 날 경사로에서 스쿠터를 타요"):
+            self.assertNotIn("작업장 바닥 물기 미끄러짐 넘어짐", card_context_terms(description))
+
+    def test_electrical_exposure_beats_shelf_and_floor(self):
+        self.assertEqual(self.cards("냉장고 뒤 피복 벗겨진 선이 금속 선반에 닿아요")[0], "DAMAGED-WIRING")
+        self.assertEqual(self.cards("세척 호스 물줄기가 바닥의 멀티탭 쪽으로 향해요")[0], "OPS-07-H4")
+        self.assertNotIn("DAMAGED-WIRING", self.cards("피복이 벗겨지지 않은 전선을 선반에 놓아요"))
+        self.assertFalse(card_context_terms("콘센트에서 멀리 떨어진 바닥으로 세척 호스 물줄기를 향해요"))
+
+    def test_electrical_cards_link_to_electrical_assessment_controls(self):
+        from ai.risk_law_search.scenario_map import ScenarioLinker
+
+        linker = ScenarioLinker()
+        for card in ("DAMAGED-WIRING", "OPS-07-H4"):
+            with self.subTest(card=card):
+                scenario = linker.for_card(card)
+                self.assertEqual(scenario["scenario_id"], "ELECT")
+                self.assertTrue(scenario["controls"])
+
     def test_lift_context(self):
         cards = self.cards("덤웨이터에 그릇을 너무 많이 실어요")
         self.assertEqual(cards[0], "FOOD-07-H2")

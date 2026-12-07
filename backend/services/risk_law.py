@@ -153,7 +153,9 @@ def rows(result, catalog, registered=None, *, separate_sources=False):
                              plans=control_options(s, 'plans', risk.get('improvement_options', [])), other_cards=[],
                              notice=('등록 기기 기준 AI 검색 결과 · 실제로 하는 작업인지 작성자 확인' if from_machine
                                      else 'AI 검색 결과 · 작성자 확인 후 사용'))
-            item = dict(job=s['task'][:100], title=risk['title'][:200], type=(risk.get('risk_type') or s['event'])[:50],
+            # The shared ELECT scenario supplies grading and controls; wiring damage can occur without washing.
+            task = '작업장 전기 배선 점검' if risk['card_id'] == 'DAMAGED-WIRING' else s['task']
+            item = dict(job=task[:100], title=risk['title'][:200], type=(risk.get('risk_type') or s['event'])[:50],
                         cause=(risk.get('text') or s['scenario'])[:500], signal='N',
                         reason=('등록 기기(' + card['input_text'][:50] + ') 기준 AI 추천 위험요인 · 실제로 하는 작업인지와 현재 조치를 확인해 주세요.'
                                 if from_machine else 'AI 추천 위험요인 · 작업 해당 여부와 현재 조치를 확인해 주세요.'),

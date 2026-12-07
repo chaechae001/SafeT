@@ -27,7 +27,7 @@ import statistics
 import time
 from pathlib import Path
 
-from ai.law_direct_duties import applicable_candidates, object_fall_context, reported_fryer_fire
+from ai.law_direct_duties import applicable_candidates, damaged_wiring, object_fall_context, reported_fryer_fire, water_at_outlet
 from .cards import card_context_text, card_law_text, card_search_text, load_cards
 from .laws import load_laws
 from .textindex import TextIndex, make_tokenizer
@@ -116,9 +116,29 @@ def moving_cart(text):
     return bool(CART.search(text) and CART_MOVING.search(text) and not CART_UNUSED.search(text))
 
 
+# Underfoot moisture and pedestrian movement must be present together.
+WET_WALKING_SURFACE = re.compile(
+    r"(?:젖은|축축한|물기\s*있는)\s*(?:매트|바닥|통로|경사로)|"
+    r"(?:응축수|결로수|물웅덩이)(?:\s*자국)?\s*(?:위|주변)|"
+    r"(?:비\s*오는|비가\s*내리는|빗물에\s*젖은)[^.!?]{0,20}(?:경사로|보행로|인도)"
+)
+PEDESTRIAN_MOVEMENT = re.compile(r"밟|걷|걸어|걸었|뛰|뛴|지나다|지나가|지나갔|보행")
+DRY_WALKING_SURFACE = re.compile(
+    r"말랐|마른|말린|건조한|물기.{0,4}없|미끄럽지\s*않|"
+    r"밟지\s*않|걷지\s*않|지나가지\s*않|피해\s*(?:걷|걸|지나)"
+)
+
+
 def card_context_terms(text):
     """Use work context to translate everyday descriptions into card vocabulary."""
     terms = []
+    if damaged_wiring(text):
+        terms.append("손상된 절연피복 배선 전선 접촉 감전")
+    if water_at_outlet(text):
+        terms.append("세척기계 물청소 콘센트 전기 누전 감전")
+    if (WET_WALKING_SURFACE.search(text) and PEDESTRIAN_MOVEMENT.search(text)
+            and not DRY_WALKING_SURFACE.search(text)):
+        terms.append("작업장 바닥 물기 미끄러짐 넘어짐")
     if object_fall_context(text) or LOOSE_COOKWARE_HANDLE.fullmatch(text.strip()):
         terms.append("보관 취급 상자 조리용기 물체 낙하 맞음")
     if moving_cart(text):
@@ -288,11 +308,14 @@ class Engine:
         cart_transport_only = cart_used and all(
             CART_TRANSPORT_WORD.fullmatch(word) for word in re.findall(r"[\w]+", original)
         )
+        wire_damage = damaged_wiring(original)
         falling_object = object_fall_context(original)
         handle_only = bool(LOOSE_COOKWARE_HANDLE.fullmatch(original.strip()))
         scoped = []
         for row in rows:
             card = self.search_cards[row[0]]
+            if card["id"] == "DAMAGED-WIRING" and not wire_damage:
+                continue
             if handle_only and card["id"] != "KITCHEN-FALLING-OBJECT":
                 continue
             if card["id"] == "KITCHEN-FALLING-OBJECT" and not (falling_object or handle_only):
