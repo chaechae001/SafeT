@@ -725,8 +725,7 @@ class Engine:
                     law_input = sentence if non_incident_fryer_fire(sentence) else u["text"]
                     mapped = self.precomputed[c["id"]]["candidates"]
                     if (fryer_report and u["source"] == "MACHINE" and "튀김기" in u["text"]
-                            and not low and any(entry.get("rule") in ("fryer_oil_fire", "suitable_extinguishing_equipment")
-                                                for entry in mapped)):
+                            and not low and any(entry.get("rule") == "fryer_oil_fire" for entry in mapped)):
                         law_input = fryer_report
                     if law_input != u["text"]:
                         risks[-1]["law_input_text"] = law_input

@@ -164,8 +164,8 @@ def applicable_candidates(candidates, input_text):
     denied = set()
     if not object_fall_context(input_text):
         denied.add("falling_work_object")
-    if non_incident_fryer_fire(input_text):
-        denied.add("suitable_extinguishing_equipment")
+    # Fire reports qualify the incident card only. Extinguisher suitability
+    # is an independent recommendation on the equipment card.
     if NON_INCIDENT_FIRE.search(input_text) or non_incident_fryer_fire(input_text):
         denied.add("fryer_oil_fire")
     if re.search(r"손.{0,5}(?:넣지 않|안 넣)|가동하지 않", input_text):
