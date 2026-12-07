@@ -43,6 +43,43 @@ class RoutineEvidenceTests(unittest.TestCase):
                         else:
                             self.assertTrue(all(not risk["law_candidates"] for risk in unit["risks"]))
 
+    def test_office_records_and_unreadable_images_hold_all_risks(self):
+        for text in ("거래명세서의 수량을 정정했다", "전선 사진만으로 피복 상태를 판단할 수 없다",
+                     "창고 안전교육 명단의 날짜를 수정했다"):
+            with self.subTest(text=text):
+                self.assertTrue(lacks_field_observation(text))
+                units = self.engine.analyze(text=text)["units"]
+                self.assertTrue(units)
+                self.assertFalse(any(r["law_candidates"] for u in units for r in u["risks"]))
+
+    def test_media_metadata_and_missing_reports_hold_every_returned_card(self):
+        observed = "배전반 충전부가 노출돼 직원 손이 닿는다"
+        for record in ("통로 안내문의 서체를 변경했다", "기계 점검 사진의 촬영 일시를 문자로 전달했다",
+                       "배기장치 교육 영상의 재생 속도만 바꿨다", "회전축 도면에 현장 상태는 기록되지 않았다",
+                       "방호장치 예시 그림만 있고 실제 작업에 관해 보고된 내용은 없다"):
+            with self.subTest(record=record):
+                units = self.engine.analyze(text=record + ". " + observed)["units"]
+                self.assertEqual(len(units), 2)
+                self.assertTrue(units[0]["risks"])
+                self.assertTrue(all(not r["law_candidates"] for r in units[0]["risks"]))
+                self.assertEqual(units[1]["risks"][0]["law"]["id"], "law:02@20260302:art301:p1")
+        self.assertFalse(lacks_field_observation("통로 안내문을 붙이다 작업대에서 떨어졌다"))
+
+    def test_document_mention_preserves_a_separate_field_observation(self):
+        parts = self.engine.analyze(text="거래명세서의 수량을 정정했다. 배전반 충전부가 노출돼 직원 손이 닿는다")["units"]
+        self.assertFalse(any(r["law_candidates"] for r in parts[0]["risks"]))
+        self.assertEqual(parts[1]["risks"][0]["law"]["id"], "law:02@20260302:art301:p1")
+        self.assertFalse(lacks_field_observation("메뉴판 파일을 정리하다 바닥에 흘린 기름에 미끄러졌다"))
+
+    def test_admin_only_and_explicit_hazard_in_same_submission(self):
+        for administrative in ("안전 회의 참석 시간을 정했다", "선풍기 가동 여부는 확인하지 못했다",
+                               "작업 사진을 교육 자료에 넣었다", "가스 점검 파일 명칭을 변경했다"):
+            with self.subTest(text=administrative):
+                parts = self.engine.analyze(text=administrative + ". 창고 배전반 충전부가 노출돼 직원 손이 닿는다")["units"]
+                self.assertTrue(parts[0]["risks"])
+                self.assertFalse(any(r["law_candidates"] for r in parts[0]["risks"]))
+                self.assertEqual(parts[1]["risks"][0]["law"]["id"], "law:02@20260302:art301:p1")
+
     def test_hold_depends_on_what_was_checked_or_reported(self):
         for text in ("작업 전에 준비 상황만 점검했어요", "주방에서 조심해서 걷자고 했습니다",
                      "내일은 청결에 더 신경을 쓰겠습니다"):

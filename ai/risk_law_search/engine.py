@@ -31,7 +31,8 @@ from ai.law_direct_duties import applicable_candidates, object_fall_context, fry
 from .cards import card_context_text, card_law_text, card_search_text, load_cards
 from .laws import load_laws
 from .textindex import TextIndex, make_tokenizer
-from ai.facility_hazards import FACILITY_HAZARDS
+from ai.law_direct_duties import equipment_observations
+from ai.facility_hazards import FACILITY_HAZARDS, observed_work_cards
 from ai.electrical_context import damaged_wiring, water_at_outlet
 
 HERE = Path(__file__).resolve().parent
@@ -134,6 +135,7 @@ DRY_WALKING_SURFACE = re.compile(
 def card_context_terms(text):
     """Use work context to translate everyday descriptions into card vocabulary."""
     terms = [hazard.search_terms for hazard in FACILITY_HAZARDS.values() if hazard.matches(text)]
+    terms.extend(equipment_observations(text).values())
     if damaged_wiring(text):
         terms.append("손상된 절연피복 배선 전선 접촉 감전")
     if water_at_outlet(text):
@@ -358,6 +360,16 @@ class Engine:
             if load_only and LIFT.search(card["section"]) and re.search(r"탑승|끼임|끼일|협착", card["title"]):
                 continue
             scoped.append(row)
+        if self.precomputed is not None:
+            preferred = observed_work_cards(original, observed_facilities)
+            preferred.update(equipment_observations(original))
+            if falling_object:
+                preferred.add("KITCHEN-FALLING-OBJECT")
+            if wire_damage:
+                preferred.add("DAMAGED-WIRING")
+            if preferred:
+                scoped.sort(key=lambda row: not (
+                    self.search_cards[row[0]]["id"] in preferred and self._card_ok(row)))
         return scoped
 
     def _card_hits(self, original, text, qvec, k):

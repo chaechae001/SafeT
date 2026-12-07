@@ -3,7 +3,7 @@ import re
 
 
 def damaged_wiring(text):
-    damaged = re.search(r"(?:절연)?피복.{0,8}(?:벗겨|벗어|손상|갈라|찢어)|(?:노출된|벗겨진)\s*(?:전선|도체)", text)
+    damaged = re.search(r"(?:절연(?:피복)?|피복).{0,8}(?:벗겨|벗어|손상|갈라|찢어)|(?:노출된|벗겨진)\s*(?:전선|도체)", text)
     return bool(damaged and re.search(r"전선|전원선|케이블|코드|배선|피복.{0,12}선", text)
                 and not re.search(r"벗겨지지|손상(?:되지|이\s*없)|손상이?\s*없는|교체\s*완료|보수\s*완료", text))
 
